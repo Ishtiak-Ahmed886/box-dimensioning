@@ -39,16 +39,22 @@ def download_index_file(index_key: str, cache_dir: str = "data/indices") -> List
     return video_ids
 
 
-def download_sequence_metadata(video_id: str, output_base_dir: str = "data/objectron") -> Dict[str, str]:
-    """Downloads annotation.pbdata and geometry.pbdata for a specific Objectron video ID."""
+def download_sequence_metadata(
+    video_id: str,
+    output_base_dir: str = "data/objectron",
+    include_video: bool = False,
+) -> Dict[str, str]:
+    """Downloads annotation.pbdata, geometry.pbdata, and optionally video.MOV for a specific Objectron video ID."""
     seq_dir = os.path.join(output_base_dir, video_id)
     os.makedirs(seq_dir, exist_ok=True)
 
     annot_path = os.path.join(seq_dir, "annotation.pbdata")
     geom_path = os.path.join(seq_dir, "geometry.pbdata")
+    video_path = os.path.join(seq_dir, "video.MOV")
 
     annot_url = f"{OBJECTRON_BASE_URL}/annotations/{video_id}.pbdata"
     geom_url = f"{OBJECTRON_BASE_URL}/videos/{video_id}/geometry.pbdata"
+    video_url = f"{OBJECTRON_BASE_URL}/videos/{video_id}/video.MOV"
 
     if not os.path.isfile(annot_path) or os.path.getsize(annot_path) == 0:
         urllib.request.urlretrieve(annot_url, annot_path)
@@ -56,24 +62,35 @@ def download_sequence_metadata(video_id: str, output_base_dir: str = "data/objec
     if not os.path.isfile(geom_path) or os.path.getsize(geom_path) == 0:
         urllib.request.urlretrieve(geom_url, geom_path)
 
-    return {
+    # Download video.MOV (required for frame extraction and pipeline inference)
+    if include_video and (not os.path.isfile(video_path) or os.path.getsize(video_path) == 0):
+        try:
+            urllib.request.urlretrieve(video_url, video_path)
+        except Exception as e:
+            print(f"Warning: could not download video.MOV for {video_id}: {e}")
+
+    result = {
         "video_id": video_id,
         "sequence_dir": seq_dir,
         "annotation_path": annot_path,
         "geometry_path": geom_path,
     }
+    if os.path.isfile(video_path):
+        result["video_path"] = video_path
+    return result
 
 
 def download_dataset_batch(
     video_ids: List[str],
     output_base_dir: str = "data/objectron",
-    max_workers: int = 4
+    max_workers: int = 4,
+    include_video: bool = False,
 ) -> List[Dict[str, str]]:
     """Downloads a batch of sequences concurrently."""
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
         future_to_id = {
-            executor.submit(download_sequence_metadata, vid, output_base_dir): vid
+            executor.submit(download_sequence_metadata, vid, output_base_dir, include_video): vid
             for vid in video_ids
         }
         for future in concurrent.futures.as_completed(future_to_id):

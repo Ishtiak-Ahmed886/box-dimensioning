@@ -150,12 +150,32 @@ def solve_multiview_cuboid_from_bboxes(
     # Normalization factors per view
     norm_wh = np.stack([w_arr, h_arr, w_arr, h_arr], axis=-1)  # (N, 4)
 
-    def residuals(params: np.ndarray) -> np.ndarray:
-        c = params[:3]
-        rvec = params[3:6]
-        s = np.maximum(params[6:9], 0.015)
+    # Align local Y-axis with gravity/ground normal (ARKit world is Y-up by default)
+    up = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+    if ground_normal is not None and np.linalg.norm(ground_normal) > 1e-4:
+        up = np.asarray(ground_normal, dtype=np.float64)
+        up = up / np.linalg.norm(up)
 
-        R = Rotation.from_rotvec(rvec).as_matrix()
+    base_R = np.eye(3, dtype=np.float64)
+    y_axis = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+    v = np.cross(y_axis, up)
+    c_dot = float(np.dot(y_axis, up))
+    if np.linalg.norm(v) > 1e-5:
+        vx = np.array([[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]])
+        base_R = np.eye(3) + vx + vx @ vx / (1.0 + c_dot + 1e-9)
+    elif c_dot < -0.999:
+        base_R = np.diag([1.0, -1.0, -1.0])
+
+    # 7-DOF gravity-aligned parameterization: [cx, cy, cz, yaw_rad, sx, sy, sz]
+    def residuals_7dof(params: np.ndarray) -> np.ndarray:
+        c = params[:3]
+        yaw = float(params[3])
+        s = np.maximum(params[4:7], 0.012)
+
+        cy, sy = np.cos(yaw), np.sin(yaw)
+        R_yaw = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]], dtype=np.float64)
+        R = base_R @ R_yaw
+
         corners_w = (_UNIT_CORNERS_8 * s.reshape(1, 3)) @ R.T + c.reshape(1, 3)
         proj = _project_corners_batch(corners_w, mvp_mats, w_arr, h_arr)  # (N, 8, 2)
 
@@ -165,55 +185,42 @@ def solve_multiview_cuboid_from_bboxes(
         py2 = np.max(proj[:, :, 1], axis=1)
         pred_boxes = np.stack([px1, py1, px2, py2], axis=-1)
 
-        # Normalized coordinate residuals
-        err = ((pred_boxes - gt_boxes) / norm_wh).ravel()
-        return err
-
-    # Align initial rotation with ground normal if provided, try 4 yaw seeds
-    base_R = np.eye(3, dtype=np.float64)
-    if ground_normal is not None and np.linalg.norm(ground_normal) > 1e-4:
-        up = ground_normal / np.linalg.norm(ground_normal)
-        y_axis = np.array([0.0, 1.0, 0.0])
-        v = np.cross(y_axis, up)
-        c_dot = float(np.dot(y_axis, up))
-        if np.linalg.norm(v) > 1e-5:
-            vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-            base_R = np.eye(3) + vx + vx @ vx / (1.0 + c_dot + 1e-9)
+        return ((pred_boxes - gt_boxes) / norm_wh).ravel()
 
     best_sol = None
     best_cost = float("inf")
 
     lb = np.array([
-        center_init[0] - 0.5, center_init[1] - 0.5, center_init[2] - 0.5,
-        -np.pi, -np.pi, -np.pi,
-        0.015, 0.015, 0.015,
+        center_init[0] - 0.6, center_init[1] - 0.6, center_init[2] - 0.6,
+        -2.0 * np.pi,
+        0.012, 0.012, 0.012,
     ])
     ub = np.array([
-        center_init[0] + 0.5, center_init[1] + 0.5, center_init[2] + 0.5,
-        np.pi, np.pi, np.pi,
+        center_init[0] + 0.6, center_init[1] + 0.6, center_init[2] + 0.6,
+        2.0 * np.pi,
         1.20, 1.20, 1.20,
     ])
 
-    for yaw_deg in (0.0, 45.0):
-        R_seed = base_R @ Rotation.from_euler("y", yaw_deg, degrees=True).as_matrix()
-        rvec0 = Rotation.from_matrix(R_seed).as_rotvec()
+    # 8 yaw seeds (every 45 deg) to avoid local minima in rectangular symmetry
+    for yaw_deg in (0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0):
         x0 = np.array([
             center_init[0], center_init[1], center_init[2],
-            rvec0[0], rvec0[1], rvec0[2],
+            np.deg2rad(yaw_deg),
             sx0, sy0, sz0,
         ])
         x0 = np.clip(x0, lb + 1e-4, ub - 1e-4)
 
         sol = least_squares(
-            residuals, x0, bounds=(lb, ub), loss="soft_l1", f_scale=0.03, max_nfev=45
+            residuals_7dof, x0, bounds=(lb, ub), loss="soft_l1", f_scale=0.025, max_nfev=80
         )
         if sol.cost < best_cost:
             best_cost = sol.cost
             best_sol = sol
 
     p = best_sol.x
-    R_opt = Rotation.from_rotvec(p[3:6]).as_matrix()
-    fitted_box = Box.from_transformation(R_opt, p[:3], np.maximum(p[6:9], 0.015))
+    cy, sy = np.cos(p[3]), np.sin(p[3])
+    R_opt = base_R @ np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]], dtype=np.float64)
+    fitted_box = Box.from_transformation(R_opt, p[:3], np.maximum(p[4:7], 0.012))
 
     # Compute mean 2D IoU between projected 3D box and YOLO 2D bboxes
     corners_w = fitted_box.vertices[1:]

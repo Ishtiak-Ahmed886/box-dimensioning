@@ -17,6 +17,8 @@ site_summary.txt
 runs/
 data/dataset_box/
 data/dataset_box_pose/
+data/objectron/
+box_dimensioning_project/
 yolov8n.pt
 yolov8n-pose.pt
 scratch/

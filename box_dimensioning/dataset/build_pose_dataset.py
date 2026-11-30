@@ -16,8 +16,10 @@ def build_pose_dataset(
     output_dir: str = "data/dataset_box_pose",
     target_count: int = 1200,
     val_split: float = 0.20,
-    seed: int = 42
+    seed: int = 42,
+    train_ids_file: str = "data/splits/train.txt",
 ) -> Dict[str, int]:
+    """Builds 8-Corner Pose dataset split strictly by VIDEO using official train index."""
     random.seed(seed)
     np.random.seed(seed)
 
@@ -29,176 +31,149 @@ def build_pose_dataset(
     for d in [train_img_dir, val_img_dir, train_lbl_dir, val_lbl_dir]:
         os.makedirs(d, exist_ok=True)
 
+    # Load official train video IDs to prevent any test-set leakage
+    allowed_ids = None
+    if train_ids_file and os.path.isfile(train_ids_file):
+        with open(train_ids_file, "r", encoding="utf-8") as f:
+            allowed_ids = {line.strip().replace("\\", "/") for line in f if line.strip()}
+        print(f"Using official train split ({len(allowed_ids)} video IDs) from {train_ids_file}")
+
     seq_dirs = []
     for root, dirs, files in os.walk(objectron_root):
         if "geometry.pbdata" in files:
-            seq_dirs.append(root)
-
-    print(f"Found {len(seq_dirs)} Objectron sequences.")
-
-    collected_samples = []
-
-    for s_dir in seq_dirs:
-        try:
-            seq_id = s_dir.replace("\\", "/").split("data/objectron/")[-1]
-            seq = load_sequence(s_dir, seq_id)
-            n_frames = len(seq.frames)
-            if n_frames == 0 or seq.ground_truth is None:
+            rel_id = os.path.relpath(root, objectron_root).replace("\\", "/")
+            if allowed_ids is not None and rel_id not in allowed_ids:
                 continue
+            seq_dirs.append((rel_id, root))
 
-            has_video = os.path.isfile(os.path.join(s_dir, "video.MOV"))
-            frames_dir = os.path.join(s_dir, "frames")
-            has_extracted = os.path.isdir(frames_dir) and len(os.listdir(frames_dir)) > 0
+    seq_dirs.sort(key=lambda x: x[0])
+    random.shuffle(seq_dirs)
+    print(f"Found {len(seq_dirs)} eligible training Objectron sequences.")
 
-            if not (has_video or has_extracted):
-                continue
+    if len(seq_dirs) == 0:
+        return {"train": 0, "val": 0, "total": 0}
 
-            # Sample frames evenly across sequence (up to 40 frames per sequence)
-            step = max(1, n_frames // 40)
-            sample_indices = list(range(0, n_frames, step))
+    # Split strictly by VIDEO before extracting frames or augmenting
+    n_val_seqs = max(1, int(round(len(seq_dirs) * val_split))) if len(seq_dirs) >= 2 else 0
+    val_seq_dirs = seq_dirs[:n_val_seqs]
+    train_seq_dirs = seq_dirs[n_val_seqs:] if len(seq_dirs) >= 2 else seq_dirs
 
-            cap = None
-            if has_video:
-                cap = cv2.VideoCapture(os.path.join(s_dir, "video.MOV"))
-
-            for f_idx in sample_indices:
-                if f_idx >= n_frames:
-                    break
-
-                img = None
-                if has_extracted:
-                    for name in [f"frame_{f_idx:03d}.jpg", f"frame_{f_idx:04d}.jpg", f"frame_{f_idx}.jpg", f"{f_idx}.jpg"]:
-                        fp = os.path.join(frames_dir, name)
-                        if os.path.isfile(fp):
-                            img = cv2.imread(fp)
-                            break
-
-                if img is None and cap is not None and cap.isOpened():
-                    cap.set(cv2.CAP_PROP_POS_FRAMES, f_idx)
-                    ret, fr = cap.read()
-                    if ret and fr is not None:
-                        img = fr
-
-                if img is None:
+    def extract_from_sequences(seq_list):
+        samples = []
+        for seq_id, s_dir in seq_list:
+            try:
+                seq = load_sequence(s_dir, seq_id)
+                n_frames = len(seq.frames)
+                if n_frames == 0 or seq.ground_truth is None:
                     continue
 
-                h_img, w_img = img.shape[:2]
-                frame_geom = seq.get_frame(f_idx)
+                has_video = os.path.isfile(os.path.join(s_dir, "video.MOV"))
+                frames_dir = os.path.join(s_dir, "frames")
+                has_extracted = os.path.isdir(frames_dir) and len(os.listdir(frames_dir)) > 0
+                if not (has_video or has_extracted):
+                    continue
 
-                # Project 3D ground truth box onto this frame
-                pts_2d = seq.ground_truth.box_3d.project_to_image(
-                    projection_matrix=frame_geom.projection_matrix,
-                    view_matrix=frame_geom.view_matrix,
-                    width=w_img,
-                    height=h_img
-                )
+                step = max(1, n_frames // 25)
+                sample_indices = list(range(0, n_frames, step))
+                cap = cv2.VideoCapture(os.path.join(s_dir, "video.MOV")) if has_video else None
 
-                # 8 corner vertices (indices 1 to 8)
-                verts_2d = pts_2d[1:9]
+                for f_idx in sample_indices:
+                    if f_idx >= n_frames:
+                        break
+                    img = None
+                    if has_extracted:
+                        for name in [f"frame_{f_idx:03d}.jpg", f"frame_{f_idx:04d}.jpg", f"frame_{f_idx}.jpg", f"{f_idx}.jpg"]:
+                            fp = os.path.join(frames_dir, name)
+                            if os.path.isfile(fp):
+                                img = cv2.imread(fp)
+                                break
+                    if img is None and cap is not None and cap.isOpened():
+                        cap.set(cv2.CAP_PROP_POS_FRAMES, f_idx)
+                        ret, fr = cap.read()
+                        if ret and fr is not None:
+                            img = fr
+                    if img is None:
+                        continue
 
-                # Check if corners are reasonably inside the image viewport
-                x_coords = verts_2d[:, 0]
-                y_coords = verts_2d[:, 1]
+                    h_img, w_img = img.shape[:2]
+                    frame_geom = seq.get_frame(f_idx)
+                    pts_2d = seq.ground_truth.box_3d.project_to_image(
+                        projection_matrix=frame_geom.projection_matrix,
+                        view_matrix=frame_geom.view_matrix,
+                        width=w_img,
+                        height=h_img
+                    )
+                    verts_2d = pts_2d[1:9]
+                    x_min, x_max = float(np.min(verts_2d[:, 0])), float(np.max(verts_2d[:, 0]))
+                    y_min, y_max = float(np.min(verts_2d[:, 1])), float(np.max(verts_2d[:, 1]))
+                    x_min_c, y_min_c = max(0.0, x_min), max(0.0, y_min)
+                    x_max_c, y_max_c = min(float(w_img), x_max), min(float(h_img), y_max)
+                    bw, bh = x_max_c - x_min_c, y_max_c - y_min_c
 
-                x_min, x_max = float(np.min(x_coords)), float(np.max(x_coords))
-                y_min, y_max = float(np.min(y_coords)), float(np.max(y_coords))
+                    if bw >= 20.0 and bh >= 20.0 and (bw * bh) / float(w_img * h_img) > 0.005:
+                        xc = (x_min_c + x_max_c) / (2.0 * float(w_img))
+                        yc = (y_min_c + y_max_c) / (2.0 * float(h_img))
+                        wn = bw / float(w_img)
+                        hn = bh / float(h_img)
+                        kpts = []
+                        for k_idx in range(8):
+                            kx = verts_2d[k_idx, 0] / float(w_img)
+                            ky = verts_2d[k_idx, 1] / float(h_img)
+                            v = 2
+                            if kx < 0.0 or kx > 1.0 or ky < 0.0 or ky > 1.0:
+                                v = 1
+                                kx = float(np.clip(kx, 0.0, 1.0))
+                                ky = float(np.clip(ky, 0.0, 1.0))
+                            kpts.append((kx, ky, v))
+                        if 0.0 < xc < 1.0 and 0.0 < yc < 1.0 and 0.0 < wn <= 1.0 and 0.0 < hn <= 1.0:
+                            samples.append({
+                                "image": img,
+                                "bbox": (xc, yc, wn, hn),
+                                "kpts": kpts,
+                                "source": f"{seq_id.replace('/', '_')}_{f_idx}"
+                            })
+                if cap is not None:
+                    cap.release()
+            except Exception:
+                continue
+        return samples
 
-                # Clamping for bounding box calculation
-                x_min_c = max(0.0, x_min)
-                y_min_c = max(0.0, y_min)
-                x_max_c = min(float(w_img), x_max)
-                y_max_c = min(float(h_img), y_max)
+    train_samples = extract_from_sequences(train_seq_dirs)
+    val_samples = extract_from_sequences(val_seq_dirs)
+    print(f"Extracted {len(train_samples)} train frames ({len(train_seq_dirs)} videos), {len(val_samples)} val frames ({len(val_seq_dirs)} videos).")
 
-                bw = x_max_c - x_min_c
-                bh = y_max_c - y_min_c
-
-                if bw >= 20.0 and bh >= 20.0 and (bw * bh) / float(w_img * h_img) > 0.005:
-                    xc = (x_min_c + x_max_c) / (2.0 * float(w_img))
-                    yc = (y_min_c + y_max_c) / (2.0 * float(h_img))
-                    wn = bw / float(w_img)
-                    hn = bh / float(h_img)
-
-                    # Build keypoints string: k1_x k1_y v1 ... k8_x k8_y v8
-                    # v=2 (visible/labeled) if inside image, v=1 (occluded/out of bounds) if outside
-                    kpts = []
-                    for k_idx in range(8):
-                        kx = verts_2d[k_idx, 0] / float(w_img)
-                        ky = verts_2d[k_idx, 1] / float(h_img)
-                        v = 2
-                        if kx < 0.0 or kx > 1.0 or ky < 0.0 or ky > 1.0:
-                            v = 1  # partially out of bounds
-                            kx = float(np.clip(kx, 0.0, 1.0))
-                            ky = float(np.clip(ky, 0.0, 1.0))
-                        kpts.append((kx, ky, v))
-
-                    if 0.0 < xc < 1.0 and 0.0 < yc < 1.0 and 0.0 < wn <= 1.0 and 0.0 < hn <= 1.0:
-                        collected_samples.append({
-                            "image": img,
-                            "bbox": (xc, yc, wn, hn),
-                            "kpts": kpts,
-                            "source": f"{seq_id.replace('/', '_')}_{f_idx}"
-                        })
-
-            if cap is not None:
-                cap.release()
-        except Exception:
-            continue
-
-    print(f"Collected {len(collected_samples)} annotated samples from sequences.")
-
-    # Data augmentation to exceed target_count (>= 1200 samples)
-    if len(collected_samples) < target_count:
-        needed = target_count - len(collected_samples)
-        print(f"Augmenting {needed} samples to reach target count {target_count}...")
+    # Augment ONLY inside train_samples (never val_samples!)
+    if len(train_samples) < target_count and len(train_samples) > 0:
+        needed = target_count - len(train_samples)
+        print(f"Augmenting {needed} train samples (val stays untouched)...")
         idx = 0
-        orig_count = len(collected_samples)
-        while len(collected_samples) < target_count and orig_count > 0:
-            sample = collected_samples[idx % orig_count]
+        orig_count = len(train_samples)
+        while len(train_samples) < target_count:
+            sample = train_samples[idx % orig_count]
             img = sample["image"].copy()
             xc, yc, wn, hn = sample["bbox"]
             kpts = sample["kpts"]
-
-            # Mode 1: Brightness adjustment
             mode = (idx // orig_count) % 3
             if mode == 0:
-                # Brightness/contrast adjustment (keypoint positions unchanged)
-                alpha = random.uniform(0.8, 1.2)
-                beta = random.randint(-20, 20)
-                aug_img = cv2.convertScaleAbs(img, alpha=alpha, beta=beta)
-                collected_samples.append({
-                    "image": aug_img,
-                    "bbox": (xc, yc, wn, hn),
-                    "kpts": list(kpts),
-                    "source": f"{sample['source']}_b{idx}"
-                })
+                aug_img = cv2.convertScaleAbs(img, alpha=random.uniform(0.8, 1.2), beta=random.randint(-20, 20))
+                tag = f"b{idx}"
             elif mode == 1:
-                # Color tint (Gaussian blur / noise)
                 aug_img = cv2.GaussianBlur(img, (3, 3), 0)
-                collected_samples.append({
-                    "image": aug_img,
-                    "bbox": (xc, yc, wn, hn),
-                    "kpts": list(kpts),
-                    "source": f"{sample['source']}_g{idx}"
-                })
+                tag = f"g{idx}"
             else:
-                # Mild gamma
-                gamma = random.uniform(0.7, 1.3)
-                inv_gamma = 1.0 / gamma
+                inv_gamma = 1.0 / random.uniform(0.7, 1.3)
                 table = np.array([((i / 255.0) ** inv_gamma) * 255 for i in np.arange(0, 256)]).astype("uint8")
                 aug_img = cv2.LUT(img, table)
-                collected_samples.append({
-                    "image": aug_img,
-                    "bbox": (xc, yc, wn, hn),
-                    "kpts": list(kpts),
-                    "source": f"{sample['source']}_lut{idx}"
-                })
+                tag = f"lut{idx}"
+            train_samples.append({
+                "image": aug_img,
+                "bbox": (xc, yc, wn, hn),
+                "kpts": list(kpts),
+                "source": f"{sample['source']}_{tag}"
+            })
             idx += 1
 
-    # Shuffle samples
-    random.shuffle(collected_samples)
-    n_val = int(len(collected_samples) * val_split)
-    val_samples = collected_samples[:n_val]
-    train_samples = collected_samples[n_val:]
+    random.shuffle(train_samples)
 
     def save_split(samples, img_dir, lbl_dir, split_name):
         count = 0

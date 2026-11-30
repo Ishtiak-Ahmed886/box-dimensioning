@@ -59,45 +59,49 @@ class MethodBSingleView:
         return best_idx
 
     def estimate_ground_plane(self, frame: FrameGeometry) -> Tuple[np.ndarray, float]:
-        """Retrieves AR detected plane or estimates ground plane from sparse point cloud via RANSAC.
+        """Retrieves AR detected plane in world coordinates or estimates ground plane via RANSAC.
         Returns: (normal_3d, d) such that n.T * X + d = 0.
         """
-        # If ARKit/ARCore plane is available, use it
+        # Prefer horizontal ARKit plane (alignment == 1) using full 4x4 world transform
         if frame.planes:
-            p = frame.planes[0]
-            normal = p.normal / (np.linalg.norm(p.normal) + 1e-9)
-            center = p.center
-            d = -float(np.dot(normal, center))
+            horiz = [p for p in frame.planes if p.alignment == 1]
+            p = horiz[0] if horiz else frame.planes[0]
+            normal = p.transform[:3, 1]
+            n_norm = float(np.linalg.norm(normal))
+            normal = normal / n_norm if n_norm > 1e-6 else np.array([0.0, 1.0, 0.0], dtype=np.float64)
+            # ARPlaneAnchor.center is in plane-local coords; transform to world coords
+            center_local = np.array([p.center[0], p.center[1], p.center[2], 1.0], dtype=np.float64)
+            center_world = (p.transform @ center_local)[:3]
+            d = -float(np.dot(normal, center_world))
             return normal, d
 
         # Fallback: RANSAC plane estimation from sparse 3D point cloud
         pts = frame.point_cloud
         if len(pts) >= 6:
+            rng = np.random.default_rng(42)
             best_inliers = 0
             best_plane = (np.array([0.0, 1.0, 0.0]), 0.0)
-            for _ in range(50):
-                sample_idx = np.random.choice(len(pts), 3, replace=False)
+            for _ in range(60):
+                sample_idx = rng.choice(len(pts), 3, replace=False)
                 p1, p2, p3 = pts[sample_idx]
-                v1 = p2 - p1
-                v2 = p3 - p1
-                n = np.cross(v1, v2)
-                norm = np.linalg.norm(n)
+                n = np.cross(p2 - p1, p3 - p1)
+                norm = float(np.linalg.norm(n))
                 if norm < 1e-6:
                     continue
                 n = n / norm
-                d = -np.dot(n, p1)
-
-                dists = np.abs(pts @ n + d)
-                inliers = np.sum(dists < 0.03)
+                if n[1] < 0:
+                    n = -n  # orient toward ARKit Y-up
+                d = -float(np.dot(n, p1))
+                inliers = int(np.sum(np.abs(pts @ n + d) < 0.03))
                 if inliers > best_inliers:
                     best_inliers = inliers
-                    best_plane = (n, float(d))
+                    best_plane = (n, d)
             if best_inliers >= 4:
                 return best_plane
 
-        # Default horizontal plane at y = -0.15m in camera coordinate system
-        cam_pos = frame.transform[:3, 3]
-        up = frame.transform[:3, 1]  # camera Y-up
+        # Default horizontal ARKit Y-up plane 0.4m below camera
+        cam_pos = np.linalg.inv(frame.view_matrix)[:3, 3]
+        up = np.array([0.0, 1.0, 0.0], dtype=np.float64)
         d = -float(np.dot(up, cam_pos - up * 0.4))
         return up, d
 
@@ -108,35 +112,27 @@ class MethodBSingleView:
         plane_normal: np.ndarray,
         plane_d: float
     ) -> np.ndarray:
-        """Projects 2D image coordinates onto 3D ground plane via ray casting."""
+        """Projects 2D image coordinates onto 3D ground plane using validated OpenGL rays."""
         if len(pts_2d) == 0:
-            return np.empty((0, 3))
+            return np.empty((0, 3), dtype=np.float64)
 
-        inv_k = np.linalg.inv(frame.intrinsics.reshape(3, 3))
-        cam_center = frame.transform[:3, 3]
-        r_c2w = frame.transform[:3, :3]
+        from box_dimensioning.pipeline.multiview_bbox_solver import _ray_from_pixel
 
-        homo_2d = np.concatenate([pts_2d, np.ones((len(pts_2d), 1))], axis=1).T  # 3xN
-        rays_cam = inv_k @ homo_2d
-        rays_cam = rays_cam / (np.linalg.norm(rays_cam, axis=0, keepdims=True) + 1e-9)
-        rays_world = (r_c2w @ rays_cam).T  # Nx3
+        pts_out = []
+        for u, v in np.asarray(pts_2d, dtype=np.float64).reshape(-1, 2):
+            cam_origin, ray_dir = _ray_from_pixel(
+                float(u), float(v),
+                frame.projection_matrix, frame.view_matrix,
+                int(frame.image_width), int(frame.image_height),
+            )
+            denom = float(np.dot(ray_dir, plane_normal))
+            if abs(denom) < 1e-6:
+                continue
+            t = (-plane_d - float(np.dot(plane_normal, cam_origin))) / denom
+            if 0.05 < t < 5.0:
+                pts_out.append(cam_origin + t * ray_dir)
 
-        # Ray-plane intersection: C + t * ray
-        # n.T * (C + t * r) + d = 0 => t = (-d - n.T * C) / (n.T * r)
-        denom = rays_world @ plane_normal
-        numer = -plane_d - np.dot(plane_normal, cam_center)
-
-        valid_mask = np.abs(denom) > 1e-6
-        ts = np.zeros(len(rays_world))
-        ts[valid_mask] = numer / denom[valid_mask]
-
-        # Only accept rays intersecting in front of camera (t > 0)
-        positive_mask = (ts > 0.05) & (ts < 4.0)
-        if not np.any(positive_mask):
-            return np.empty((0, 3))
-
-        pts_3d = cam_center + (rays_world[positive_mask] * ts[positive_mask, np.newaxis])
-        return pts_3d
+        return np.asarray(pts_out, dtype=np.float64) if pts_out else np.empty((0, 3), dtype=np.float64)
 
     def measure(
         self,
@@ -150,16 +146,22 @@ class MethodBSingleView:
         frame = sequence.get_frame(frame_idx)
         img = images.get(frame_idx) if (images and frame_idx in images) else sequence.get_image(frame_idx)
 
-        # Detect 2D corners using deep detector
+        # Detect 2D corners and bounding box using deep detector
         corners = np.empty((0, 2))
+        roi_bbox = None
+        det_method = None
         if img is not None:
             res_c = self.detector.detect(img) if hasattr(self.detector, 'detect') else self.detector.detect_corners(img)
             corners = res_c.get("corners_8_2d") if res_c.get("corners_8_2d") is not None else res_c.get("corners_2d", np.empty((0, 2)))
+            roi_bbox = res_c.get("bounding_box") or res_c.get("bounding_rect")
+            det_method = res_c.get("method")
         if len(corners) < 4:
             corners = sequence.get_corners_2d(frame_idx, self.detector)
 
-        # Quality gate validation
-        q_report = self.quality_gate.validate_frame(img, corners, frame.image_width, frame.image_height)
+        # Quality gate validation (ROI blur + truncation)
+        q_report = self.quality_gate.validate_frame(
+            img, corners, frame.image_width, frame.image_height, roi_bbox=roi_bbox
+        )
 
         # Check for scale anchor (reference card or A4 paper)
         ref_match = None
@@ -191,75 +193,133 @@ class MethodBSingleView:
                 reprojected_wireframe_2d=None
             )
 
-        # Ground plane metrology
+        # Ground plane metrology using validated OpenGL rays
         normal, d = self.estimate_ground_plane(frame)
-        base_pts_3d = self.raycast_to_plane(corners, frame, normal, d)
-
-        # Incorporate sparse AR feature points
         sparse_pts = frame.point_cloud if len(frame.point_cloud) > 0 else np.empty((0, 3))
 
-        # Estimate base footprint and height
-        if len(base_pts_3d) >= 3:
-            pts_cluster = base_pts_3d
+        # Use bottom-region 2D points (contact with ground plane) instead of top corners
+        pts_2d = np.asarray(corners, dtype=np.float64).reshape(-1, 2) if len(corners) > 0 else np.empty((0, 2))
+        if roi_bbox is not None and roi_bbox[2] > 10 and roi_bbox[3] > 10:
+            bx, by, bw, bh = roi_bbox
+            y_cut = by + 0.65 * bh
+            bottom_pts = pts_2d[pts_2d[:, 1] >= y_cut] if len(pts_2d) > 0 else np.empty((0, 2))
+            if len(bottom_pts) < 2:
+                bottom_pts = np.array([
+                    [bx, by + bh],
+                    [bx + bw, by + bh],
+                    [bx + 0.5 * bw, by + bh],
+                ], dtype=np.float64)
+        else:
+            bottom_pts = pts_2d
+
+        base_pts_3d = self.raycast_to_plane(bottom_pts, frame, normal, d)
+
+        # Build gravity-aligned orthonormal basis [e_x, normal, e_z]
+        ref_vec = np.array([1.0, 0.0, 0.0]) if abs(normal[0]) < 0.9 else np.array([0.0, 0.0, 1.0])
+        e_x = np.cross(normal, ref_vec)
+        e_x = e_x / (np.linalg.norm(e_x) + 1e-9)
+        e_z = np.cross(e_x, normal)
+        e_z = e_z / (np.linalg.norm(e_z) + 1e-9)
+
+        if len(base_pts_3d) >= 2:
             center_base = np.median(base_pts_3d, axis=0)
 
-            # Footprint dimensions along horizontal axes
-            u, s, vh = np.linalg.svd(pts_cluster - center_base, full_matrices=False)
-            rot = vh.T
+            # In-plane SVD on base footprint (projected onto plane orthogonal to normal)
+            rel_base = base_pts_3d - center_base
+            rel_base = rel_base - np.outer(rel_base @ normal, normal)
+            coords_2d_plane = np.column_stack([rel_base @ e_x, rel_base @ e_z])
+            if len(coords_2d_plane) >= 3:
+                _, _, vh = np.linalg.svd(coords_2d_plane, full_matrices=False)
+                ax1 = vh[0, 0] * e_x + vh[0, 1] * e_z
+                ax2 = np.cross(normal, ax1)
+                ax2 = ax2 / (np.linalg.norm(ax2) + 1e-9)
+            else:
+                ax1, ax2 = e_x, e_z
+
+            rot = np.column_stack([ax1, normal, ax2])
             if np.linalg.det(rot) < 0:
-                rot[:, -1] *= -1
+                rot[:, 2] *= -1
 
-            local_pts = (rot.T @ (pts_cluster - center_base).T).T
-            dim_x = float(np.percentile(local_pts[:, 0], 95) - np.percentile(local_pts[:, 0], 5))
-            dim_z = float(np.percentile(local_pts[:, 1], 95) - np.percentile(local_pts[:, 1], 5))
+            proj_x = rel_base @ rot[:, 0]
+            proj_z = rel_base @ rot[:, 2]
+            dim_x = float(np.max(proj_x) - np.min(proj_x))
+            dim_z = float(np.max(proj_z) - np.min(proj_z))
 
-            # Height estimation via sparse points above ground plane or vertical ray unprojection
+            # Estimate height (along normal) from sparse AR points above plane or vertical ray span
             dim_y = 0.0
-            if len(sparse_pts) > 0:
-                heights = np.abs((sparse_pts - center_base) @ normal)
-                valid_h = heights[(heights > 0.01) & (heights < 0.45)]
-                if len(valid_h) >= 2:
-                    dim_y = float(np.percentile(valid_h, 90))
+            if len(sparse_pts) >= 4:
+                # Filter sparse points near the base center horizontally
+                horiz_dist = np.linalg.norm((sparse_pts - center_base) - np.outer((sparse_pts - center_base) @ normal, normal), axis=1)
+                near_pts = sparse_pts[horiz_dist < max(0.30, max(dim_x, dim_z) * 1.2)]
+                if len(near_pts) >= 2:
+                    heights = near_pts @ normal + d
+                    valid_h = heights[(heights > 0.01) & (heights < 0.60)]
+                    if len(valid_h) >= 2:
+                        dim_y = float(np.percentile(valid_h, 90))
 
-            if dim_y <= 0.01:
-                # Geometric unprojection from 2D image corner span and camera distance
-                cam_pos = frame.transform[:3, 3]
-                dist_to_cam = float(np.linalg.norm(center_base - cam_pos))
-                f_y = float(frame.intrinsics[1, 1]) if frame.intrinsics.ndim == 2 else 1000.0
-                h_px = float(np.ptp(corners[:, 1])) if len(corners) > 0 else 0.0
-                dim_y = float((h_px * dist_to_cam) / max(100.0, f_y)) * 0.7
+            if dim_y <= 0.01 and roi_bbox is not None and roi_bbox[3] > 10:
+                # Raycast top-center of bbox onto vertical plane facing camera at center_base
+                from box_dimensioning.pipeline.multiview_bbox_solver import _ray_from_pixel
+                bx, by, bw, bh = roi_bbox
+                cam_o, ray_top = _ray_from_pixel(
+                    bx + 0.5 * bw, by,
+                    frame.projection_matrix, frame.view_matrix,
+                    int(frame.image_width), int(frame.image_height),
+                )
+                view_horiz = center_base - cam_o
+                view_horiz = view_horiz - np.dot(view_horiz, normal) * normal
+                vh_norm = float(np.linalg.norm(view_horiz))
+                if vh_norm > 1e-4:
+                    plane_n_vert = view_horiz / vh_norm
+                    denom_v = float(np.dot(ray_top, plane_n_vert))
+                    if abs(denom_v) > 1e-4:
+                        t_v = float(np.dot(center_base - cam_o, plane_n_vert)) / denom_v
+                        if t_v > 0.05:
+                            p_top = cam_o + t_v * ray_top
+                            dim_y = float(max(0.01, np.dot(p_top - center_base, normal)))
 
-            scale = np.maximum([dim_x, dim_y, dim_z], [0.03, 0.02, 0.03])
+            # If a reference card/A4 is detected and AR plane was absent, refine scale using pixels_per_cm
+            if ref_match is not None and len(frame.planes) == 0 and roi_bbox is not None:
+                px_per_m = ref_match.pixels_per_cm * 100.0
+                if px_per_m > 10.0:
+                    dim_x = max(dim_x, roi_bbox[2] / px_per_m)
+                    dim_y = max(dim_y, roi_bbox[3] / px_per_m)
+
+            scale = np.maximum([dim_x, dim_y, dim_z], [0.02, 0.015, 0.02])
             center_3d = center_base + normal * (scale[1] / 2.0)
             fitted_box = Box.from_transformation(rot, center_3d, scale)
 
-            # Calculate true geometric residual: RMSE of base points to fitted rectangle boundary
             half_x, half_z = scale[0] / 2.0, scale[2] / 2.0
-            res_x = np.maximum(0.0, np.abs(local_pts[:, 0]) - half_x)
-            res_z = np.maximum(0.0, np.abs(local_pts[:, 1]) - half_z)
+            res_x = np.maximum(0.0, np.abs(proj_x) - half_x)
+            res_z = np.maximum(0.0, np.abs(proj_z) - half_z)
             fit_residual = float(np.sqrt(np.mean(res_x**2 + res_z**2)))
         else:
             # Fallback based on sparse point cloud bounds if available
             if len(sparse_pts) >= 6:
                 center_3d = np.median(sparse_pts, axis=0)
                 diffs = np.percentile(sparse_pts, 90, axis=0) - np.percentile(sparse_pts, 10, axis=0)
-                scale = np.maximum(diffs, [0.05, 0.03, 0.02])
-                rot = frame.transform[:3, :3]
+                scale = np.maximum(diffs, [0.04, 0.02, 0.02])
+                rot = np.column_stack([e_x, normal, e_z])
                 fitted_box = Box.from_transformation(rot, center_3d, scale)
-                # Compute point dispersion residual
                 dists = np.linalg.norm(sparse_pts - center_3d, axis=1)
                 fit_residual = float(np.std(dists))
             else:
-                # Honest failure: neither ground plane intersection nor point cloud provided enough geometry
-                center_3d = frame.transform[:3, 3] + frame.transform[:3, 2] * 0.5
+                cam_pos = np.linalg.inv(frame.view_matrix)[:3, 3]
+                center_3d = cam_pos + frame.transform[:3, 2] * 0.5
                 scale = np.array([0.01, 0.01, 0.01])
-                rot = frame.transform[:3, :3]
+                rot = np.eye(3)
                 fitted_box = Box.from_transformation(rot, center_3d, scale)
                 fit_residual = 0.999  # Triggers Quality Gate rejection for insufficient geometry
 
-        final_quality = self.quality_gate.validate_measurement(q_report, fit_residual=fit_residual)
-        lat_sec = float(time.perf_counter() - t_start)
         l, w, h = fitted_box.dimensions_cm
+        dims_dict = {"length": round(l, 2), "width": round(w, 2), "height": round(h, 2)}
+        final_quality = self.quality_gate.validate_measurement(
+            q_report,
+            fit_residual=fit_residual,
+            detector_method=det_method,
+            dimensions_cm=dims_dict,
+        )
+        lat_sec = float(time.perf_counter() - t_start)
 
         reproj_wireframe = fitted_box.project_to_image(
             projection_matrix=frame.projection_matrix,
@@ -271,7 +331,7 @@ class MethodBSingleView:
         return MeasurementResult(
             status=final_quality.status,
             method="METHOD_B_SINGLEVIEW",
-            dimensions_cm={"length": round(l, 2), "width": round(w, 2), "height": round(h, 2)},
+            dimensions_cm=dims_dict,
             volumetric_weight_kg=round(compute_volumetric_weight(l, w, h), 4),
             measured_box_3d=fitted_box,
             quality_report=final_quality,

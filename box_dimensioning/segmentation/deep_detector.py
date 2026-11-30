@@ -100,6 +100,9 @@ def _yolo_postprocess(
 
 # Module-level singleton cache so 31.6 MB YOLO weights are loaded once per process
 _SHARED_YOLO_CACHE: Dict[str, Any] = {}
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_MODELS_DIR = os.path.join(_PROJECT_ROOT, "models")
+_ULTRALYTICS_CFG_DIR = os.path.join(_PROJECT_ROOT, ".ultralytics")
 
 
 class DeepBoxDetector:
@@ -129,7 +132,7 @@ class DeepBoxDetector:
         """Loads custom fine-tuned YOLO 8-corner keypoint model if available (process-cached)."""
         if self._custom_pose is not None:
             return True
-        custom_weights = os.path.join("models", "custom_box_corner_pose.pt")
+        custom_weights = os.path.join(_MODELS_DIR, "custom_box_corner_pose.pt")
         if custom_weights in _SHARED_YOLO_CACHE:
             self._custom_pose = _SHARED_YOLO_CACHE[custom_weights]
             return True
@@ -138,7 +141,7 @@ class DeepBoxDetector:
         self._custom_pose_tried = True
         if os.path.isfile(custom_weights):
             try:
-                cfg_dir = os.path.abspath(".ultralytics")
+                cfg_dir = _ULTRALYTICS_CFG_DIR
                 os.makedirs(cfg_dir, exist_ok=True)
                 os.environ["YOLO_CONFIG_DIR"] = cfg_dir
 
@@ -217,11 +220,11 @@ class DeepBoxDetector:
         if self._custom_yolo_tried:
             return False
         self._custom_yolo_tried = True
-        custom_weights = os.path.join("models", "custom_box_yolo.pt")
+        custom_weights = os.path.join(_MODELS_DIR, "custom_box_yolo.pt")
         if os.path.isfile(custom_weights):
             try:
                 # Direct Ultralytics config to workspace to avoid sandbox permission errors
-                cfg_dir = os.path.abspath(".ultralytics")
+                cfg_dir = _ULTRALYTICS_CFG_DIR
                 os.makedirs(cfg_dir, exist_ok=True)
                 os.environ["YOLO_CONFIG_DIR"] = cfg_dir
 
@@ -273,16 +276,18 @@ class DeepBoxDetector:
             return False
         self._ultralytics_yolo_tried = True
         try:
-            cfg_dir = os.path.abspath(".ultralytics")
+            cfg_dir = _ULTRALYTICS_CFG_DIR
             os.makedirs(cfg_dir, exist_ok=True)
             os.environ["YOLO_CONFIG_DIR"] = cfg_dir
 
             from ultralytics import YOLO
-            model_path = "yolov8n.pt"
+            model_path = os.path.join(_PROJECT_ROOT, "yolov8n.pt")
             if not os.path.isfile(model_path):
-                alt_path = os.path.join("models", "yolov8n.pt")
+                alt_path = os.path.join(_MODELS_DIR, "yolov8n.pt")
                 if os.path.isfile(alt_path):
                     model_path = alt_path
+                else:
+                    model_path = "yolov8n.pt"
             self._ultralytics_yolo = YOLO(model_path)
             return True
         except Exception as e:

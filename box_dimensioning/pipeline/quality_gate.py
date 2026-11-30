@@ -188,38 +188,79 @@ class QualityGate:
         self,
         frame_report: QualityReport,
         baseline_meters: Optional[float] = None,
-        fit_residual: Optional[float] = None
+        fit_residual: Optional[float] = None,
+        detector_method: Optional[str] = None,
+        dimensions_cm: Optional[Dict[str, float]] = None,
+        require_learned_detector: bool = True,
     ) -> QualityReport:
-        """Validates the full dimensioning measurement including multi-view baseline and fit residual."""
+        """Validates the full dimensioning measurement including detector provenance,
+        multi-view baseline, fit residual, and dimension plausibility."""
         if frame_report.status == "REJECTED":
             return frame_report
 
-        if baseline_meters is not None:
-            if baseline_meters < self.min_baseline_meters:
-                return QualityReport(
-                    status="REJECTED",
-                    reason_code=QualityReason.REJECT_INSUFFICIENT_BASELINE,
-                    blur_score=frame_report.blur_score,
-                    is_blurry=frame_report.is_blurry,
-                    is_truncated=frame_report.is_truncated,
-                    baseline_meters=baseline_meters,
-                    is_baseline_sufficient=False,
-                    fit_residual=fit_residual,
-                    is_residual_acceptable=(fit_residual <= self.max_fit_residual if fit_residual else True)
-                )
+        details = dict(frame_report.details or {})
+        if detector_method is not None:
+            details["detector_method"] = detector_method
 
-        if fit_residual is not None:
-            if fit_residual > self.max_fit_residual:
+        # Reject fallback classical fixed-bbox outputs when a learned detector is required
+        if require_learned_detector and detector_method == "classical_hough_improved":
+            return QualityReport(
+                status="REJECTED",
+                reason_code=QualityReason.CORNER_DETECTION_FAILED,
+                blur_score=frame_report.blur_score,
+                is_blurry=frame_report.is_blurry,
+                is_truncated=frame_report.is_truncated,
+                baseline_meters=baseline_meters,
+                is_baseline_sufficient=(baseline_meters >= self.min_baseline_meters if baseline_meters is not None else True),
+                fit_residual=fit_residual,
+                is_residual_acceptable=(fit_residual <= self.max_fit_residual if fit_residual is not None else True),
+                details=details,
+            )
+
+        if baseline_meters is not None and baseline_meters < self.min_baseline_meters:
+            return QualityReport(
+                status="REJECTED",
+                reason_code=QualityReason.REJECT_INSUFFICIENT_BASELINE,
+                blur_score=frame_report.blur_score,
+                is_blurry=frame_report.is_blurry,
+                is_truncated=frame_report.is_truncated,
+                baseline_meters=baseline_meters,
+                is_baseline_sufficient=False,
+                fit_residual=fit_residual,
+                is_residual_acceptable=(fit_residual <= self.max_fit_residual if fit_residual is not None else True),
+                details=details,
+            )
+
+        if fit_residual is not None and fit_residual > self.max_fit_residual:
+            return QualityReport(
+                status="REJECTED",
+                reason_code=QualityReason.REJECT_HIGH_RESIDUAL,
+                blur_score=frame_report.blur_score,
+                is_blurry=frame_report.is_blurry,
+                is_truncated=frame_report.is_truncated,
+                baseline_meters=baseline_meters,
+                is_baseline_sufficient=True,
+                fit_residual=fit_residual,
+                is_residual_acceptable=False,
+                details=details,
+            )
+
+        # Plausibility check: reject degenerate (< 0.5 cm) or absurd (> 120 cm) boxes
+        if dimensions_cm is not None:
+            vals = [float(dimensions_cm.get(k, 0.0)) for k in ("length", "width", "height")]
+            if min(vals) < 0.5 or max(vals) > 120.0:
+                details["implausible_dimensions_cm"] = vals
                 return QualityReport(
                     status="REJECTED",
-                    reason_code=QualityReason.REJECT_HIGH_RESIDUAL,
+                    reason_code=QualityReason.INVALID_CUBOID_FIT,
                     blur_score=frame_report.blur_score,
                     is_blurry=frame_report.is_blurry,
                     is_truncated=frame_report.is_truncated,
                     baseline_meters=baseline_meters,
                     is_baseline_sufficient=True,
                     fit_residual=fit_residual,
-                    is_residual_acceptable=False
+                    is_residual_acceptable=False,
+                    details=details,
                 )
 
         return QualityReport(
@@ -231,5 +272,6 @@ class QualityGate:
             baseline_meters=baseline_meters,
             is_baseline_sufficient=True,
             fit_residual=fit_residual,
-            is_residual_acceptable=True
+            is_residual_acceptable=True,
+            details=details,
         )

@@ -543,15 +543,33 @@ class MethodAMultiView:
                     cached_bboxes[b_idx] = b_box
 
             mv_bboxes, mv_ps, mv_vs, mv_ws, mv_hs = [], [], [], [], []
+            mv_all_bboxes, mv_all_ps, mv_all_vs, mv_all_ws, mv_all_hs = [], [], [], [], []
             for s_idx in sample_idxs:
                 bx, by, bw, bh = cached_bboxes.get(s_idx, (0, 0, 0, 0))
                 if bw > 15 and bh > 15:
                     s_fg = sequence.get_frame(s_idx)
-                    mv_bboxes.append((float(bx), float(by), float(bx + bw), float(by + bh)))
-                    mv_ps.append(s_fg.projection_matrix)
-                    mv_vs.append(s_fg.view_matrix)
-                    mv_ws.append(s_fg.image_width)
-                    mv_hs.append(s_fg.image_height)
+                    box_xyxy = (float(bx), float(by), float(bx + bw), float(by + bh))
+                    mv_all_bboxes.append(box_xyxy)
+                    mv_all_ps.append(s_fg.projection_matrix)
+                    mv_all_vs.append(s_fg.view_matrix)
+                    mv_all_ws.append(s_fg.image_width)
+                    mv_all_hs.append(s_fg.image_height)
+                    # Prefer non-truncated views (margin >= 4 px from image edges)
+                    if (
+                        box_xyxy[0] > 4.0 and box_xyxy[1] > 4.0
+                        and box_xyxy[2] < (s_fg.image_width - 4.0)
+                        and box_xyxy[3] < (s_fg.image_height - 4.0)
+                    ):
+                        mv_bboxes.append(box_xyxy)
+                        mv_ps.append(s_fg.projection_matrix)
+                        mv_vs.append(s_fg.view_matrix)
+                        mv_ws.append(s_fg.image_width)
+                        mv_hs.append(s_fg.image_height)
+
+            if len(mv_bboxes) < 4:
+                mv_bboxes, mv_ps, mv_vs, mv_ws, mv_hs = (
+                    mv_all_bboxes, mv_all_ps, mv_all_vs, mv_all_ws, mv_all_hs
+                )
 
             if len(mv_bboxes) >= 4:
                 try:
@@ -585,17 +603,28 @@ class MethodAMultiView:
             )
 
         # Final quality gate decision
+        l, w, h = fitted_box.dimensions_cm
+        dims_dict = {"length": round(l, 2), "width": round(w, 2), "height": round(h, 2)}
+        det_method = None
+        if "res_c1" in locals() and isinstance(res_c1, dict):
+            det_method = res_c1.get("method")
+        elif "res_c2" in locals() and isinstance(res_c2, dict):
+            det_method = res_c2.get("method")
+
         final_quality = self.quality_gate.validate_measurement(
-            initial_gate, baseline_meters=baseline_m, fit_residual=fit_residual
+            initial_gate,
+            baseline_meters=baseline_m,
+            fit_residual=fit_residual,
+            detector_method=det_method,
+            dimensions_cm=dims_dict,
         )
 
         lat_sec = float(time.perf_counter() - t_start)
-        l, w, h = fitted_box.dimensions_cm
 
         return MeasurementResult(
             status=final_quality.status,
             method="METHOD_A_MULTIVIEW",
-            dimensions_cm={"length": round(l, 2), "width": round(w, 2), "height": round(h, 2)},
+            dimensions_cm=dims_dict,
             volumetric_weight_kg=round(compute_volumetric_weight(l, w, h), 4),
             measured_box_3d=fitted_box,
             quality_report=final_quality,
