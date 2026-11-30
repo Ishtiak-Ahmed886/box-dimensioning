@@ -58,8 +58,9 @@ def build_pose_dataset(
     val_seq_dirs = seq_dirs[:n_val_seqs]
     train_seq_dirs = seq_dirs[n_val_seqs:] if len(seq_dirs) >= 2 else seq_dirs
 
-    def extract_from_sequences(seq_list):
-        samples = []
+    def extract_and_save_split(seq_list, img_dir, lbl_dir, split_name, max_frames_per_seq=15):
+        """Streams frames directly to disk per sequence to keep RAM usage < 100 MB."""
+        saved_paths = []
         for seq_id, s_dir in seq_list:
             try:
                 seq = load_sequence(s_dir, seq_id)
@@ -73,8 +74,8 @@ def build_pose_dataset(
                 if not (has_video or has_extracted):
                     continue
 
-                step = max(1, n_frames // 25)
-                sample_indices = list(range(0, n_frames, step))
+                step = max(1, n_frames // max_frames_per_seq)
+                sample_indices = list(range(0, n_frames, step))[:max_frames_per_seq]
                 cap = cv2.VideoCapture(os.path.join(s_dir, "video.MOV")) if has_video else None
 
                 for f_idx in sample_indices:
@@ -126,34 +127,47 @@ def build_pose_dataset(
                                 ky = float(np.clip(ky, 0.0, 1.0))
                             kpts.append((kx, ky, v))
                         if 0.0 < xc < 1.0 and 0.0 < yc < 1.0 and 0.0 < wn <= 1.0 and 0.0 < hn <= 1.0:
-                            samples.append({
-                                "image": img,
-                                "bbox": (xc, yc, wn, hn),
-                                "kpts": kpts,
-                                "source": f"{seq_id.replace('/', '_')}_{f_idx}"
-                            })
+                            src_name = f"{seq_id.replace('/', '_')}_{f_idx}"
+                            # Downscale proportionally to max_side=960 for fast YOLO I/O (normalized labels unchanged)
+                            max_side = max(h_img, w_img)
+                            if max_side > 960:
+                                sc = 960.0 / float(max_side)
+                                img_out = cv2.resize(img, (int(round(w_img * sc)), int(round(h_img * sc))))
+                            else:
+                                img_out = img
+                            img_path = os.path.join(img_dir, f"{src_name}.jpg")
+                            lbl_path = os.path.join(lbl_dir, f"{src_name}.txt")
+                            cv2.imwrite(img_path, img_out, [cv2.IMWRITE_JPEG_QUALITY, 90])
+                            kpts_str = " ".join(f"{kx:.6f} {ky:.6f} {v}" for kx, ky, v in kpts)
+                            with open(lbl_path, "w") as lf:
+                                lf.write(f"0 {xc:.6f} {yc:.6f} {wn:.6f} {hn:.6f} {kpts_str}\n")
+                            saved_paths.append((img_path, lbl_path, src_name))
                 if cap is not None:
                     cap.release()
             except Exception:
                 continue
-        return samples
+        print(f"Saved {len(saved_paths)} samples for {split_name} ({len(seq_list)} videos).")
+        return saved_paths
 
-    train_samples = extract_from_sequences(train_seq_dirs)
-    val_samples = extract_from_sequences(val_seq_dirs)
-    print(f"Extracted {len(train_samples)} train frames ({len(train_seq_dirs)} videos), {len(val_samples)} val frames ({len(val_seq_dirs)} videos).")
+    train_saved = extract_and_save_split(train_seq_dirs, train_img_dir, train_lbl_dir, "train", max_frames_per_seq=15)
+    val_saved = extract_and_save_split(val_seq_dirs, val_img_dir, val_lbl_dir, "val", max_frames_per_seq=15)
 
-    # Augment ONLY inside train_samples (never val_samples!)
-    if len(train_samples) < target_count and len(train_samples) > 0:
-        needed = target_count - len(train_samples)
-        print(f"Augmenting {needed} train samples (val stays untouched)...")
+    # Augment ONLY inside train_saved on disk if still below target_count (val stays untouched!)
+    n_tr = len(train_saved)
+    n_va = len(val_saved)
+    if n_tr < target_count and n_tr > 0:
+        needed = target_count - n_tr
+        print(f"Augmenting {needed} train samples on disk (val stays untouched)...")
         idx = 0
-        orig_count = len(train_samples)
-        while len(train_samples) < target_count:
-            sample = train_samples[idx % orig_count]
-            img = sample["image"].copy()
-            xc, yc, wn, hn = sample["bbox"]
-            kpts = sample["kpts"]
-            mode = (idx // orig_count) % 3
+        while n_tr < target_count:
+            img_p, lbl_p, src_name = train_saved[idx % len(train_saved)]
+            img = cv2.imread(img_p)
+            if img is None:
+                idx += 1
+                continue
+            with open(lbl_p, "r") as lf:
+                lbl_line = lf.read()
+            mode = (idx // len(train_saved)) % 3
             if mode == 0:
                 aug_img = cv2.convertScaleAbs(img, alpha=random.uniform(0.8, 1.2), beta=random.randint(-20, 20))
                 tag = f"b{idx}"
@@ -165,41 +179,11 @@ def build_pose_dataset(
                 table = np.array([((i / 255.0) ** inv_gamma) * 255 for i in np.arange(0, 256)]).astype("uint8")
                 aug_img = cv2.LUT(img, table)
                 tag = f"lut{idx}"
-            train_samples.append({
-                "image": aug_img,
-                "bbox": (xc, yc, wn, hn),
-                "kpts": list(kpts),
-                "source": f"{sample['source']}_{tag}"
-            })
+            cv2.imwrite(os.path.join(train_img_dir, f"{src_name}_{tag}.jpg"), aug_img, [cv2.IMWRITE_JPEG_QUALITY, 90])
+            with open(os.path.join(train_lbl_dir, f"{src_name}_{tag}.txt"), "w") as lf:
+                lf.write(lbl_line)
+            n_tr += 1
             idx += 1
-
-    random.shuffle(train_samples)
-
-    def save_split(samples, img_dir, lbl_dir, split_name):
-        count = 0
-        for s in samples:
-            fname = f"{s['source']}.jpg"
-            img_path = os.path.join(img_dir, fname)
-            lbl_path = os.path.join(lbl_dir, f"{s['source']}.txt")
-
-            # Save resized image (max 640 for fast YOLO training)
-            img = s["image"]
-            cv2.imwrite(img_path, img, [cv2.IMWRITE_JPEG_QUALITY, 90])
-
-            # Format pose line:
-            # <class-id> <xc> <yc> <w> <h> <k1_x> <k1_y> <v1> ... <k8_x> <k8_y> <v8>
-            xc, yc, wn, hn = s["bbox"]
-            kpts_str = " ".join(f"{kx:.6f} {ky:.6f} {v}" for kx, ky, v in s["kpts"])
-            lbl_line = f"0 {xc:.6f} {yc:.6f} {wn:.6f} {hn:.6f} {kpts_str}\n"
-
-            with open(lbl_path, "w") as f:
-                f.write(lbl_line)
-            count += 1
-        print(f"Saved {count} samples for {split_name}.")
-        return count
-
-    n_tr = save_split(train_samples, train_img_dir, train_lbl_dir, "train")
-    n_va = save_split(val_samples, val_img_dir, val_lbl_dir, "val")
 
     # Generate data.yaml
     yaml_path = os.path.join(output_dir, "data.yaml")
