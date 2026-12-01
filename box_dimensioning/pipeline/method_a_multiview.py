@@ -73,22 +73,46 @@ class MethodAMultiView:
             return out
 
         seq_dir = getattr(sequence, "sequence_dir", None)
+        if seq_dir and indices:
+            # Fast path: pre-extracted JPEG frames on disk (~0.05s total)
+            frames_dir = os.path.join(seq_dir, "frames")
+            if os.path.isdir(frames_dir):
+                for idx in list(indices):
+                    for name in (f"frame_{idx:03d}.jpg", f"frame_{idx:04d}.jpg", f"frame_{idx}.jpg", f"{idx}.jpg"):
+                        fp = os.path.join(frames_dir, name)
+                        if os.path.isfile(fp):
+                            im = cv2.imread(fp)
+                            if im is not None:
+                                out[idx] = im
+                            break
+                if len(out) == len(set(indices)):
+                    return out
+
         vid_path = os.path.join(seq_dir, "video.MOV") if seq_dir else None
         if vid_path and os.path.isfile(vid_path) and indices:
             try:
                 cap = cv2.VideoCapture(vid_path)
                 if cap.isOpened():
-                    target_set = set(indices)
-                    max_target = max(indices)
-                    cur_f = 0
-                    while cur_f <= max_target:
-                        if not cap.grab():
-                            break
-                        if cur_f in target_set:
-                            ret, f_img = cap.retrieve()
-                            if ret and f_img is not None:
-                                out[cur_f] = f_img
-                        cur_f += 1
+                    remaining = sorted(set(i for i in indices if i not in out))
+                    if remaining:
+                        max_target = remaining[-1]
+                        if max_target <= 180:
+                            target_set = set(remaining)
+                            cur_f = 0
+                            while cur_f <= max_target:
+                                if not cap.grab():
+                                    break
+                                if cur_f in target_set:
+                                    ret, f_img = cap.retrieve()
+                                    if ret and f_img is not None:
+                                        out[cur_f] = f_img
+                                cur_f += 1
+                        else:
+                            for idx in remaining:
+                                cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+                                ret, f_img = cap.read()
+                                if ret and f_img is not None:
+                                    out[idx] = f_img
                     cap.release()
             except Exception:
                 pass
@@ -99,6 +123,7 @@ class MethodAMultiView:
         sequence: ObjectronSequence,
         images: Optional[Dict[int, np.ndarray]] = None,
         preloaded: Optional[Dict[int, np.ndarray]] = None,
+        candidates: Optional[List[int]] = None,
     ) -> Tuple[int, int, float]:
         """Selects two candidate frames with optimal baseline and high sharpness.
         Returns: (idx1, idx2, baseline_distance_meters).
@@ -108,12 +133,13 @@ class MethodAMultiView:
             raise ValueError("Sequence requires at least 2 frames for multi-view measurement")
 
         positions = [f.transform[:3, 3] for f in sequence.frames]
-        step = max(1, n_frames // 12)
-        candidates = list(range(0, n_frames, step))
-        if (n_frames - 1) not in candidates:
-            candidates.append(n_frames - 1)
+        if candidates is None:
+            step = max(1, n_frames // 12)
+            candidates = list(range(0, n_frames, step))
+            if (n_frames - 1) not in candidates:
+                candidates.append(n_frames - 1)
 
-        # Evaluate sharpness on candidate frames (single pass)
+        # Evaluate sharpness on candidate frames (downscaled for speed; single pass)
         frame_imgs = preloaded if preloaded is not None else self._load_frames_single_pass(
             sequence, candidates, images if isinstance(images, dict) else None
         )
@@ -121,7 +147,9 @@ class MethodAMultiView:
         for idx in candidates:
             img = frame_imgs.get(idx)
             if img is not None:
-                sharpness[idx] = self.quality_gate.compute_blur_score(img)
+                h_i, w_i = img.shape[:2]
+                thumb = cv2.resize(img, (w_i // 4, h_i // 4)) if max(h_i, w_i) > 640 else img
+                sharpness[idx] = self.quality_gate.compute_blur_score(thumb)
 
         best_i, best_j = 0, min(15, n_frames - 1)
         best_score = -1.0
@@ -448,35 +476,64 @@ class MethodAMultiView:
         """Executes Method A multi-view dimensioning on an Objectron video sequence."""
         t_start = time.perf_counter()
 
-        # Step 1: Preload candidate frames once & select sharp keyframe pair
+        # Step 1: Decode sampled views ONCE in a single VideoCapture pass & pick sharpest keyframe pair
         n_total = len(sequence.frames)
-        step = max(1, n_total // 12)
-        cand_idxs = list(range(0, n_total, step))
-        if n_total > 0 and (n_total - 1) not in cand_idxs:
-            cand_idxs.append(n_total - 1)
-        preloaded = self._load_frames_single_pass(sequence, cand_idxs, images)
+        if images:
+            avail_keys = sorted(images.keys())
+            pick = np.linspace(0, len(avail_keys) - 1, min(self.num_views, len(avail_keys)), dtype=int)
+            sample_idxs = sorted(set(avail_keys[p] for p in pick))
+            preloaded = {k: images[k] for k in sample_idxs if k in images}
+        else:
+            sample_idxs = sorted(set(
+                np.linspace(0, n_total - 1, min(self.num_views, n_total), dtype=int).tolist()
+            ))
+            preloaded = self._load_frames_single_pass(sequence, sample_idxs)
 
-        idx1, idx2, baseline_m = self.select_keyframe_pair(sequence, images, preloaded=preloaded)
+        idx1, idx2, baseline_m = self.select_keyframe_pair(
+            sequence, images, preloaded=preloaded, candidates=sample_idxs if len(sample_idxs) >= 2 else None
+        )
         frame1 = sequence.get_frame(idx1)
         frame2 = sequence.get_frame(idx2)
 
         img1 = preloaded.get(idx1) if idx1 in preloaded else (images.get(idx1) if (images and idx1 in images) else sequence.get_image(idx1))
         img2 = preloaded.get(idx2) if idx2 in preloaded else (images.get(idx2) if (images and idx2 in images) else sequence.get_image(idx2))
 
-        # Step 2: 2D corner localization on keyframes using deep 8-corner detector
+        # Step 2: Single batched detection across all sampled views (zero redundant YOLO passes)
+        det_cache: Dict[int, Dict] = {}
+        batch_idxs, batch_imgs = [], []
+        for s_idx in sample_idxs:
+            s_img = preloaded.get(s_idx)
+            if s_img is not None:
+                batch_idxs.append(s_idx)
+                batch_imgs.append(s_img)
+        if batch_imgs:
+            if hasattr(self.detector, "detect_batch"):
+                batch_dets = self.detector.detect_batch(batch_imgs)
+            elif hasattr(self.detector, "detect"):
+                batch_dets = [self.detector.detect(im) for im in batch_imgs]
+            else:
+                batch_dets = [self.detector.detect_corners(im) for im in batch_imgs]
+            for b_idx, b_det in zip(batch_idxs, batch_dets):
+                det_cache[b_idx] = b_det
+
         corners1 = np.empty((0, 2))
         corners2 = np.empty((0, 2))
-        roi1 = None
-        roi2 = None
-        if img1 is not None:
+        roi1, roi2 = None, None
+        res_c1 = det_cache.get(idx1)
+        if res_c1 is None and img1 is not None:
             res_c1 = self.detector.detect(img1) if hasattr(self.detector, 'detect') else self.detector.detect_corners(img1)
+            det_cache[idx1] = res_c1
+        if res_c1 is not None:
             corners1 = res_c1.get("corners_8_2d") if res_c1.get("corners_8_2d") is not None else res_c1.get("corners_2d", np.empty((0, 2)))
             roi1 = res_c1.get("bounding_box") or res_c1.get("bounding_rect")
         if len(corners1) < 4:
             corners1 = sequence.get_corners_2d(idx1, self.detector)
 
-        if img2 is not None:
+        res_c2 = det_cache.get(idx2)
+        if res_c2 is None and img2 is not None:
             res_c2 = self.detector.detect(img2) if hasattr(self.detector, 'detect') else self.detector.detect_corners(img2)
+            det_cache[idx2] = res_c2
+        if res_c2 is not None:
             corners2 = res_c2.get("corners_8_2d") if res_c2.get("corners_8_2d") is not None else res_c2.get("corners_2d", np.empty((0, 2)))
             roi2 = res_c2.get("bounding_box") or res_c2.get("bounding_rect")
         if len(corners2) < 4:
@@ -496,51 +553,10 @@ class MethodAMultiView:
         # Step 4: Multi-View 2D-BBox -> 3D Rigid Cuboid Fitting (primary when >=4 views available)
         fitted_box = None
         fit_residual = 0.05
-        n_total = len(sequence.frames)
         if n_total >= 4 and hasattr(self.detector, "detect"):
-            if images:
-                avail_keys = sorted(images.keys())
-                pick = np.linspace(0, len(avail_keys) - 1, min(self.num_views, len(avail_keys)), dtype=int)
-                sample_idxs = sorted(set([idx1, idx2] + [avail_keys[p] for p in pick]))
-                sampled_imgs = {k: images[k] for k in sample_idxs if k in images}
-            else:
-                sample_idxs = sorted(set(
-                    [idx1, idx2] + np.linspace(0, n_total - 1, min(self.num_views, n_total), dtype=int).tolist()
-                ))
-                sampled_imgs = dict(preloaded)
-                if img1 is not None:
-                    sampled_imgs[idx1] = img1
-                if img2 is not None:
-                    sampled_imgs[idx2] = img2
-                missing = [i for i in sample_idxs if i not in sampled_imgs or sampled_imgs[i] is None]
-                if missing:
-                    sampled_imgs.update(self._load_frames_single_pass(sequence, missing))
-
-            # Collect frames needing batched bbox detection (reuse idx1/idx2 detections)
-            batch_idxs, batch_imgs = [], []
-            cached_bboxes: Dict[int, Tuple[int, int, int, int]] = {}
-            if "res_c1" in locals():
-                cached_bboxes[idx1] = res_c1.get("bounding_box", (0, 0, 0, 0))
-            if "res_c2" in locals():
-                cached_bboxes[idx2] = res_c2.get("bounding_box", (0, 0, 0, 0))
-
-            for s_idx in sample_idxs:
-                if s_idx in cached_bboxes:
-                    continue
-                s_img = sampled_imgs.get(s_idx)
-                if s_img is None:
-                    s_img = sequence.get_image(s_idx)
-                if s_img is not None:
-                    batch_idxs.append(s_idx)
-                    batch_imgs.append(s_img)
-
-            if batch_imgs:
-                if hasattr(self.detector, "detect_bboxes_batch"):
-                    batch_boxes = self.detector.detect_bboxes_batch(batch_imgs)
-                else:
-                    batch_boxes = [self.detector.detect(im).get("bounding_box", (0, 0, 0, 0)) for im in batch_imgs]
-                for b_idx, b_box in zip(batch_idxs, batch_boxes):
-                    cached_bboxes[b_idx] = b_box
+            cached_bboxes: Dict[int, Tuple[int, int, int, int]] = {
+                k: v.get("bounding_box", (0, 0, 0, 0)) for k, v in det_cache.items() if isinstance(v, dict)
+            }
 
             mv_bboxes, mv_ps, mv_vs, mv_ws, mv_hs = [], [], [], [], []
             mv_all_bboxes, mv_all_ps, mv_all_vs, mv_all_ws, mv_all_hs = [], [], [], [], []

@@ -59,15 +59,20 @@ def main():
         print(f"  Images used: {res['valid_images_count']}")
 
     elif args.command == "measure":
-        if "data/objectron" in args.seq:
+        if "data/objectron" in args.seq.replace("\\", "/"):
             seq_id = os.path.relpath(args.seq, "data/objectron").replace("\\", "/")
         else:
             seq_id = os.path.basename(os.path.normpath(args.seq))
         seq = load_sequence(args.seq, seq_id)
         dimensioner = BoxDimensioner()
-        method_name = "METHOD_A_MULTIVIEW" if args.method == "A" else "METHOD_B_SINGLEVIEW"
-        res = dimensioner.dimension_sequence(seq, method=method_name, output_image_path=args.output_img)
-        print(json.dumps(res, indent=2))
+        out_img = args.output_img
+        if out_img is None:
+            os.makedirs("data/output", exist_ok=True)
+            safe_name = seq_id.replace("/", "_")
+            out_img = os.path.join("data", "output", f"{safe_name}_{args.method}_wireframe.jpg")
+        res = dimensioner.dimension_sequence(seq, method=args.method, output_image_path=out_img)
+        print(json.dumps(res, indent=2, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
+        print(f"\nWireframe saved to: {out_img}", file=sys.stderr)
 
     elif args.command == "benchmark":
         print("Running benchmark suite across test split...")

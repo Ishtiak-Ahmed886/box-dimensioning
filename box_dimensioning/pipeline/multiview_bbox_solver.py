@@ -211,7 +211,7 @@ def solve_multiview_cuboid_from_bboxes(
         x0 = np.clip(x0, lb + 1e-4, ub - 1e-4)
 
         sol = least_squares(
-            residuals_7dof, x0, bounds=(lb, ub), loss="soft_l1", f_scale=0.025, max_nfev=80
+            residuals_7dof, x0, bounds=(lb, ub), loss="soft_l1", f_scale=0.02, max_nfev=50
         )
         if sol.cost < best_cost:
             best_cost = sol.cost
@@ -222,19 +222,54 @@ def solve_multiview_cuboid_from_bboxes(
     R_opt = base_R @ np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]], dtype=np.float64)
     fitted_box = Box.from_transformation(R_opt, p[:3], np.maximum(p[4:7], 0.012))
 
-    # Compute mean 2D IoU between projected 3D box and YOLO 2D bboxes
-    corners_w = fitted_box.vertices[1:]
-    proj = _project_corners_batch(corners_w, mvp_mats, w_arr, h_arr)
-    ious = []
-    for i in range(n_views):
-        px1, py1 = np.min(proj[i, :, 0]), np.min(proj[i, :, 1])
-        px2, py2 = np.max(proj[i, :, 0]), np.max(proj[i, :, 1])
-        gx1, gy1, gx2, gy2 = gt_boxes[i]
-        ix1, iy1 = max(px1, gx1), max(py1, gy1)
-        ix2, iy2 = min(px2, gx2), min(py2, gy2)
-        inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
-        area_p = max(1e-6, (px2 - px1) * (py2 - py1))
-        area_g = max(1e-6, (gx2 - gx1) * (gy2 - gy1))
-        ious.append(inter / (area_p + area_g - inter + 1e-6))
+    # Compute per-view 2D IoU and re-solve without outlier views if >=4 strong inliers exist
+    def _compute_ious(box: Box, mvp_sub: np.ndarray, w_sub: np.ndarray, h_sub: np.ndarray, gt_sub: np.ndarray) -> List[float]:
+        proj = _project_corners_batch(box.vertices[1:], mvp_sub, w_sub, h_sub)
+        out_ious = []
+        for i in range(len(gt_sub)):
+            px1, py1 = np.min(proj[i, :, 0]), np.min(proj[i, :, 1])
+            px2, py2 = np.max(proj[i, :, 0]), np.max(proj[i, :, 1])
+            gx1, gy1, gx2, gy2 = gt_sub[i]
+            ix1, iy1 = max(px1, gx1), max(py1, gy1)
+            ix2, iy2 = min(px2, gx2), min(py2, gy2)
+            inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+            area_p = max(1e-6, (px2 - px1) * (py2 - py1))
+            area_g = max(1e-6, (gx2 - gx1) * (gy2 - gy1))
+            out_ious.append(inter / (area_p + area_g - inter + 1e-6))
+        return out_ious
+
+    ious = _compute_ious(fitted_box, mvp_mats, w_arr, h_arr, gt_boxes)
+    inlier_mask = np.array([v >= 0.45 for v in ious], dtype=bool)
+    if 4 <= int(np.sum(inlier_mask)) < n_views:
+        mvp_in = mvp_mats[inlier_mask]
+        w_in = w_arr[inlier_mask]
+        h_in = h_arr[inlier_mask]
+        gt_in = gt_boxes[inlier_mask]
+        norm_in = norm_wh[inlier_mask]
+
+        def residuals_inliers(params: np.ndarray) -> np.ndarray:
+            c = params[:3]
+            yaw = float(params[3])
+            s = np.maximum(params[4:7], 0.012)
+            cy_i, sy_i = np.cos(yaw), np.sin(yaw)
+            R_i = base_R @ np.array([[cy_i, 0.0, sy_i], [0.0, 1.0, 0.0], [-sy_i, 0.0, cy_i]], dtype=np.float64)
+            corners_w = (_UNIT_CORNERS_8 * s.reshape(1, 3)) @ R_i.T + c.reshape(1, 3)
+            proj = _project_corners_batch(corners_w, mvp_in, w_in, h_in)
+            pred_b = np.stack([
+                np.min(proj[:, :, 0], axis=1),
+                np.min(proj[:, :, 1], axis=1),
+                np.max(proj[:, :, 0], axis=1),
+                np.max(proj[:, :, 1], axis=1),
+            ], axis=-1)
+            return ((pred_b - gt_in) / norm_in).ravel()
+
+        sol_in = least_squares(
+            residuals_inliers, p, bounds=(lb, ub), loss="soft_l1", f_scale=0.015, max_nfev=60
+        )
+        p2 = sol_in.x
+        cy2, sy2 = np.cos(p2[3]), np.sin(p2[3])
+        R_opt2 = base_R @ np.array([[cy2, 0.0, sy2], [0.0, 1.0, 0.0], [-sy2, 0.0, cy2]], dtype=np.float64)
+        fitted_box = Box.from_transformation(R_opt2, p2[:3], np.maximum(p2[4:7], 0.012))
+        ious = _compute_ious(fitted_box, mvp_in, w_in, h_in, gt_in)
 
     return fitted_box, float(np.mean(ious))

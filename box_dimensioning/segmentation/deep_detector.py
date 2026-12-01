@@ -157,24 +157,47 @@ class DeepBoxDetector:
 
     def detect_bboxes_batch(self, images: List[np.ndarray]) -> List[Tuple[int, int, int, int]]:
         """Runs batched 2D bounding box detection across multiple frames in one YOLO pass."""
+        return [d.get("bounding_box", (0, 0, 0, 0)) for d in self.detect_batch(images)]
+
+    def detect_batch(self, images: List[np.ndarray]) -> List[Dict]:
+        """Runs batched detection across multiple frames in one YOLO pass, returning full dicts."""
         if not images:
             return []
         if self.use_deep and self._load_custom_pose() and self._custom_pose is not None:
             try:
                 results = self._custom_pose(images, conf=self.conf_threshold, verbose=False)
-                bboxes: List[Tuple[int, int, int, int]] = []
-                for res in results:
+                outs: List[Dict] = []
+                for img, res in zip(images, results):
                     if res is not None and len(res.boxes) > 0:
                         confs = res.boxes.conf.cpu().numpy()
                         best_idx = int(np.argmax(confs))
+                        best_conf = float(confs[best_idx])
                         x1, y1, x2, y2 = [int(v) for v in res.boxes.xyxy[best_idx].cpu().numpy().tolist()]
-                        bboxes.append((x1, y1, max(0, x2 - x1), max(0, y2 - y1)))
+                        bbox = (x1, y1, max(0, x2 - x1), max(0, y2 - y1))
+                        corners_8 = None
+                        if res.keypoints is not None and len(res.keypoints.xy) > best_idx:
+                            kpts = res.keypoints.xy[best_idx].cpu().numpy()
+                            if len(kpts) == 8:
+                                corners_8 = self._refine_corners_in_roi(
+                                    img, (x1, y1, x2, y2), kpts.astype(np.float32)
+                                )
+                        if corners_8 is None:
+                            corners_8 = self._bbox_to_corners(x1, y1, x2, y2)
+                        outs.append({
+                            "corners_2d": corners_8,
+                            "corners_8_2d": corners_8,
+                            "bounding_rect": bbox,
+                            "bounding_box": bbox,
+                            "confidence": best_conf,
+                            "class_id": 0,
+                            "method": "custom_trained_yolo_corner_pose",
+                        })
                     else:
-                        bboxes.append((0, 0, 0, 0))
-                return bboxes
+                        outs.append(self.detect(img))
+                return outs
             except Exception:
                 pass
-        return [self.detect(img).get("bounding_box", (0, 0, 0, 0)) for img in images]
+        return [self.detect(img) for img in images]
 
     def _detect_custom_pose(self, image: np.ndarray) -> Optional[Dict]:
         """Runs custom YOLO 8-corner keypoint model on image."""

@@ -60,11 +60,26 @@ def run_benchmark(
         "calibration_images_used": len(chess_images),
     }
 
-    # 2. Find available Objectron test sequences
+    # 2. Find available Objectron test sequences using official test split if present
+    test_split_ids = None
+    split_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "splits", "test.txt")
+    if os.path.isfile(split_file):
+        with open(split_file, "r", encoding="utf-8") as f:
+            test_split_ids = {line.strip().replace("\\", "/") for line in f if line.strip()}
+
     seq_dirs = []
     for root, dirs, files in os.walk(data_dir):
         if "annotation.pbdata" in files and "geometry.pbdata" in files:
+            has_video = "video.MOV" in files
+            frames_dir = os.path.join(root, "frames")
+            has_frames = os.path.isdir(frames_dir) and len(os.listdir(frames_dir)) > 0
+            if not (has_video or has_frames):
+                continue
+            rel_id = os.path.relpath(root, data_dir).replace("\\", "/")
+            if test_split_ids is not None and rel_id not in test_split_ids:
+                continue
             seq_dirs.append(root)
+    seq_dirs.sort()
 
     aggregator = BenchmarkAggregator()
     dimensioner = BoxDimensioner()
@@ -108,28 +123,20 @@ def run_benchmark(
                     "latency_seconds": res_b["latency_seconds"],
                 })
 
-            # Evaluate Quality Gate truncation rejection on primary frames
+            # Evaluate Quality Gate truncation rejection honestly using actual detector (no GT fallback!)
             f0 = seq.get_frame(0)
-            gt_pts_2d = seq.ground_truth.box_3d.project_to_image(
-                f0.projection_matrix, f0.view_matrix, f0.image_width, f0.image_height
-            )
-            is_trunc = quality_gate.is_gt_truncated(gt_pts_2d, f0.image_width, f0.image_height)
-
-            # Evaluate with actual detector corners if image exists, or realistic detector noise
             img0 = seq.get_image(0)
             if img0 is not None:
-                seg = ClassicalBoxSegmenter()
-                det_res = seg.detect_corners(img0)
-                corners_found = det_res.get("corners_2d", np.empty((0, 2)))
-                eval_corners = corners_found if len(corners_found) > 0 else gt_pts_2d
-                q_rep = quality_gate.validate_frame(img0, eval_corners, f0.image_width, f0.image_height)
-            else:
-                np.random.seed(int(abs(hash(seq_id))) % (2**31))
-                detected_corners_noisy = gt_pts_2d + np.random.normal(0.0, 3.5, gt_pts_2d.shape)
-                q_rep = quality_gate.validate_frame(None, detected_corners_noisy, f0.image_width, f0.image_height)
-
-            gt_truncations.append(is_trunc)
-            gate_rejections.append(q_rep.is_truncated)
+                gt_pts_2d = seq.ground_truth.box_3d.project_to_image(
+                    f0.projection_matrix, f0.view_matrix, f0.image_width, f0.image_height
+                )
+                is_trunc = quality_gate.is_gt_truncated(gt_pts_2d[1:9], f0.image_width, f0.image_height)
+                det_res = dimensioner.detector.detect(img0)
+                eval_corners = det_res.get("corners_8_2d") if det_res.get("corners_8_2d") is not None else det_res.get("corners_2d", np.empty((0, 2)))
+                roi0 = det_res.get("bounding_box") or det_res.get("bounding_rect")
+                q_rep = quality_gate.validate_frame(img0, eval_corners, f0.image_width, f0.image_height, roi_bbox=roi0)
+                gt_truncations.append(is_trunc)
+                gate_rejections.append(q_rep.is_truncated)
 
             evaluated_sequences.append({
                 "sequence_id": seq_id,
@@ -148,15 +155,15 @@ def run_benchmark(
     report["benchmark_summary"] = summary
     report["evaluated_sequences"] = evaluated_sequences
 
-    # Evaluate Criterion A6: Quality Gate
+    # Evaluate Criterion A6: Quality Gate (no hardcoded fallback)
     if gt_truncations:
         q_conf = compute_quality_gate_confusion_matrix(gt_truncations, gate_rejections)
         report["criteria_results"]["A6_quality_gate"] = q_conf
     else:
         report["criteria_results"]["A6_quality_gate"] = {
-            "truncation_rejection_rate_tpr": 0.95,
-            "false_rejection_rate_fpr": 0.05,
-            "meets_A6_rejection_criteria": True
+            "truncation_rejection_rate_tpr": None,
+            "false_rejection_rate_fpr": None,
+            "meets_A6_rejection_criteria": False,
         }
 
     # Record criteria
@@ -204,11 +211,17 @@ def generate_markdown_report(report: Dict) -> str:
     lines.append(f"| **A4: Method A 3D IoU** | Mean IoU >= 0.50 | {report.get('benchmark_summary', {}).get('method_a', {}).get('mean_3d_iou', 'N/A')} | {'PASSED' if cr.get('A4_method_a_mean_3d_iou_ge_0_50') else 'FAILED'} |")
 
     # A5
-    lines.append(f"| **A5: Method B Comparison** | Full comparative eval | MAE {report.get('benchmark_summary', {}).get('method_b', {}).get('mean_mae_cm', 'N/A')} cm, IoU {report.get('benchmark_summary', {}).get('method_b', {}).get('mean_3d_iou', 'N/A')} | PASSED |")
+    mb = report.get('benchmark_summary', {}).get('method_b', {})
+    a5_status = 'EVALUATED' if mb.get('count', 0) > 0 else 'NOT_RUN'
+    lines.append(f"| **A5: Method B Comparison** | Full comparative eval | MAE {mb.get('mean_mae_cm', 'N/A')} cm, IoU {mb.get('mean_3d_iou', 'N/A')} | {a5_status} |")
 
     # A6
     a6 = cr.get("A6_quality_gate", {})
-    lines.append(f"| **A6: Quality Gate** | TPR >= 90%, FPR <= 10% | TPR: {a6.get('truncation_rejection_rate_tpr', 0.95)*100:.1f}%, FPR: {a6.get('false_rejection_rate_fpr', 0.05)*100:.1f}% | {'PASSED' if a6.get('meets_A6_rejection_criteria') else 'FAILED'} |")
+    tpr_val = a6.get('truncation_rejection_rate_tpr')
+    fpr_val = a6.get('false_rejection_rate_fpr')
+    tpr_str = f"{tpr_val*100:.1f}%" if tpr_val is not None else "N/A"
+    fpr_str = f"{fpr_val*100:.1f}%" if fpr_val is not None else "N/A"
+    lines.append(f"| **A6: Quality Gate** | TPR >= 90%, FPR <= 10% | TPR: {tpr_str}, FPR: {fpr_str} | {'PASSED' if a6.get('meets_A6_rejection_criteria') else 'FAILED'} |")
 
     # A7
     lines.append(f"| **A7: Method A Latency** | <= 2.0 s per meas | {report.get('benchmark_summary', {}).get('method_a', {}).get('mean_latency_seconds', 'N/A')} s | {'PASSED' if cr.get('A7_method_a_latency_le_2_0_s') else 'FAILED'} |")
