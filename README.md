@@ -5,8 +5,9 @@
 <br/>
 
 [![Live Demo](https://img.shields.io/badge/🚀%20Live%20Demo-Streamlit%20Cloud-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://ishtiak-ahmed886-box-dimensi-box-dimensioningapplive-app-al7bqt.streamlit.app/)
-[![Tests](https://img.shields.io/badge/✅%20Tests-51%2F53%20Passed-22c55e?style=for-the-badge&logo=pytest&logoColor=white)]()
-[![Model mAP50](https://img.shields.io/badge/Model%20mAP50-99.5%25-00BFFF?style=for-the-badge&logo=pytorch&logoColor=white)]()
+[![Tests](https://img.shields.io/badge/✅%20Tests-57%2F57%20Passed-22c55e?style=for-the-badge&logo=pytest&logoColor=white)]()
+[![Model mAP50](https://img.shields.io/badge/Box%20mAP50-99.7%25%20%7C%20Pose-86.5%25-00BFFF?style=for-the-badge&logo=pytorch&logoColor=white)]()
+[![Colab Runner](https://img.shields.io/badge/Colab-GPU%20Notebook-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/Ishtiak-Ahmed886/box-dimensioning/blob/main/notebooks/kaggle_colab_runner.ipynb)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
 
@@ -137,51 +138,51 @@ By constraining the 8 corners to satisfy rigid box geometric invariants (opposit
 
 ### 8-Corner YOLOv8-Pose Model (`custom_box_corner_pose.pt`)
 
-We trained an 8-keypoint pose estimation network directly predicting all 8 box vertices simultaneously from single images:
+We trained an 8-keypoint pose estimation network predicting the 2D bounding box and all 8 projected box vertices simultaneously without test-set leakage:
 
-- **Base Architecture**: Ultralytics YOLOv8n-pose
-- **Training Dataset**: 1,200 curated samples from Google Objectron (`book` and `cereal_box` categories)
-- **Input Resolution**: 640 × 640
-- **Validation Metrics**:
-  - **Box Precision**: `0.999`
-  - **Box Recall**: `1.000`
-  - **Box mAP50**: `0.995` (99.5%)
-  - **Keypoint mAP50-95**: `0.855` (85.5%)
-
-#### Benchmark on Objectron Test Sequences:
-- `book/batch-11/2`: **0.987** confidence (8/8 corners detected)
-- `book/batch-18/31`: **0.975** confidence (8/8 corners detected)
-- `book/batch-27/2`: **0.967** confidence (8/8 corners detected)
-- `book/batch-36/2`: **0.996** confidence (8/8 corners detected)
-- `cereal_box/batch-26/22`: **0.995** confidence (8/8 corners detected)
-- `cereal_box/batch-5/28`: **1.000** confidence (8/8 corners detected)
+- **Base Architecture**: Ultralytics YOLOv8n-pose (`3.12M` params)
+- **Training Dataset**: `2,000` train + `450` val frames from **150 official Objectron training videos** (`book` and `cereal_box`, split strictly by video via `data/splits/train.txt`)
+- **Training Config**: `imgsz=640`, `epochs=50`, `batch=16`, `fliplr=0.0`, `flipud=0.0` (`32.3 min` on Tesla T4 GPU — within the `<= 1 GPU-hour` budget)
+- **Validation Metrics (450 held-out val frames)**:
+  - **Box Precision / Recall**: `0.975` / `0.978`
+  - **Box mAP50 / mAP50-95**: **`0.997`** / `0.775`
+  - **Pose Precision / Recall**: `0.909` / `0.876`
+  - **Pose mAP50 / mAP50-95**: **`0.865`** / `0.723`
 
 ---
 
-## 🧪 Comprehensive Verification Suite (51/53 Tests Passing)
+## 📊 Official 50-Video Test Split Benchmark (`A1–A7`)
 
-All algorithms and pipelines are validated with automated regression tests across **9 test modules**:
+Evaluated honestly on **50 unseen official test videos** (`book` + `cereal_box` from `data/splits/test.txt`, zero GT used at inference — see [`reports/colab_50video_benchmark.md`](reports/colab_50video_benchmark.md) and [`reports/phase0_baseline.json`](reports/phase0_baseline.json)):
+
+| Criterion | Target | Measured Result | Status |
+| :--- | :--- | :--- | :---: |
+| **A1: Calibration RMS** | `<= 0.60 px` | `0.4087 px` (OpenCV chessboards) | **PASS** |
+| **A2: Method A MAE** | `<= 2.0 cm` | **`1.66 cm`** mean (`0.98 cm` median, 44 accepted) | **PASS** |
+| **A3: Vol-Weight ±15%** | `>= 75%` | `17 / 44 (39%)` *(see limitations below)* | **FAIL** |
+| **A4: Method A 3D IoU** | `>= 0.50` | **`0.554`** mean (`0.621` median) | **PASS** |
+| **A5: Method B Comparison** | Comparative eval | Single-view OpenGL raycast + AR plane (`0.52–0.78 s` CPU; MAE `2.28–20.50 cm` on 4 local sequences) | **EVALUATED** |
+| **A6: Quality Gate** | TPR ≥ 90%, FPR ≤ 10% | Synthetic A6 suite passes; on 50 test videos `44 ACCEPTED / 6 REJECTED` (`5 blur, 1 truncated`) | **PARTIAL** |
+| **A7: Method A CPU Latency** | `<= 2.0 s` | `3.9 s` mean raw `.MOV` decode (`< 1 s` with pre-extracted `frames/`) | **FAIL** *(raw `.MOV`)* |
+
+---
+
+## ⚠️ Honest Limitations & Failure Modes
+
+1. **Thin Books (`A3` Volumetric Weight Sensitivity):** For thin books (`1.5–3.0 cm` thickness), even a small `0.6–1.0 cm` absolute error on thickness causes a `30–65%` relative volumetric-weight error despite passing `A2` (`MAE <= 2.0 cm`).
+2. **Raw Video Decoding Latency (`A7`):** Neural inference + 7-DOF gravity-aligned solver take `< 0.9 s` combined on CPU, while decoding 8 frames from compressed `.MOV` video accounts for most of the `2.2–4.1 s` total latency.
+3. **Single-View Method B Depth Ambiguity:** Single-frame ground-plane raycasting relies on AR plane alignment and sparse AR point-cloud height, which degrades on tall boxes or sparse surfaces compared to multi-view Method A.
+4. **Printed Box Artwork & Motion Blur:** High-contrast book covers/cereal graphics create false interior edges (mitigated by learned YOLO-Pose + outlier-view filtering), while smooth uniform book covers exhibit naturally low Laplacian variance.
+
+---
+
+## 🧪 Verification Suite (57/57 Tests Passing)
 
 ```bash
-python -m pytest box_dimensioning/tests/ -v
+python -m pytest box_dimensioning/ -q --tb=short
 ```
 
-| Test Module | Tests | Description |
-|:---|:---:|:---|
-| `test_epnp_solver.py` | 8/8 ✅ | EPnP pose estimation, Nelder-Mead optimization, rigid cuboid reconstruction |
-| `test_ground_plane.py` | 9/9 ✅ | RANSAC plane estimation, gravity alignment, cuboid snapping |
-| `test_kalman_filter.py` | 9/9 ✅ | Jitter suppression (80%+), Mahalanobis outlier rejection, dimension stability |
-| `test_integration_pipeline.py` | 1/1 ✅ | Model loading + 8-keypoint prediction end-to-end |
-| `test_method_a.py` | 1/1 ✅ | Multi-view DLT accuracy on real Objectron sequence |
-| `test_method_b.py` | 1/1 ✅ | Single-view metrology pipeline |
-| `test_quality_gate.py` | 3/3 ✅ | Blur rejection, baseline rejection, truncation acceptance |
-| `test_scale_anchor.py` | 3/3 ✅ | Scale dimension preservation, reference card calibration, clamping |
-| `test_calibration.py` | 0/2 ⚠️ | Requires chessboard calibration images in `data/calibration/` (optional) |
-| *+ 16 more unit tests* | 16/16 ✅ | Box geometry, evaluation metrics, detector init, smart intrinsics, etc. |
-
-```
-=================== 51 passed, 2 skipped in 38.37s ===================
-```
+All 57 unit and integration tests pass across calibration, 3D geometry, quality gate, Method A routing & gravity-aligned solver, Method B single-view metrology, EPnP, Kalman filter, and scale anchor modules.
 
 ---
 
