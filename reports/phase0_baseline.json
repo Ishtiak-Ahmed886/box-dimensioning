@@ -1,0 +1,1202 @@
+[
+  {
+    "video_id": "book/batch-2/18",
+    "category": "book",
+    "status": "REJECTED",
+    "reason": "FRAME_TOO_BLURRY",
+    "measured_dims": {
+      "length": 21.28,
+      "width": 15.51,
+      "height": 3.48
+    },
+    "volumetric_weight_kg": 0.2294,
+    "latency_s": 8.98,
+    "fit_residual": 0.0137,
+    "blur_score": 8.5,
+    "gt_dims": {
+      "length": 22.0,
+      "width": 16.0,
+      "height": 3.0
+    },
+    "gt_vw_kg": 0.2112,
+    "mae_cm": 0.563,
+    "vw_error_pct": 8.62,
+    "iou_3d": 0.556
+  },
+  {
+    "video_id": "book/batch-23/34",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 22.19,
+      "width": 13.92,
+      "height": 11.84
+    },
+    "volumetric_weight_kg": 0.7316,
+    "latency_s": 3.66,
+    "fit_residual": 0.0067,
+    "blur_score": 104.4,
+    "gt_dims": {
+      "length": 24.0,
+      "width": 19.0,
+      "height": 4.0
+    },
+    "gt_vw_kg": 0.3648,
+    "mae_cm": 4.91,
+    "vw_error_pct": 100.55,
+    "iou_3d": 0.2231
+  },
+  {
+    "video_id": "book/batch-19/49",
+    "category": "book",
+    "status": "REJECTED",
+    "reason": "FRAME_TOO_BLURRY",
+    "measured_dims": {
+      "length": 23.1,
+      "width": 16.99,
+      "height": 1.2
+    },
+    "volumetric_weight_kg": 0.0942,
+    "latency_s": 3.59,
+    "fit_residual": 0.0089,
+    "blur_score": 14.1,
+    "gt_dims": {
+      "length": 25.0,
+      "width": 18.0,
+      "height": 2.0
+    },
+    "gt_vw_kg": 0.18,
+    "mae_cm": 1.237,
+    "vw_error_pct": 47.67,
+    "iou_3d": 0.1757
+  },
+  {
+    "video_id": "book/batch-45/49",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 22.09,
+      "width": 14.21,
+      "height": 1.2
+    },
+    "volumetric_weight_kg": 0.0753,
+    "latency_s": 3.18,
+    "fit_residual": 0.0058,
+    "blur_score": 151.7,
+    "gt_dims": {
+      "length": 21.75,
+      "width": 14.25,
+      "height": 1.67
+    },
+    "gt_vw_kg": 0.1033,
+    "mae_cm": 0.283,
+    "vw_error_pct": 27.11,
+    "iou_3d": 0.6531
+  },
+  {
+    "video_id": "book/batch-8/24",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 27.36,
+      "width": 22.33,
+      "height": 3.77
+    },
+    "volumetric_weight_kg": 0.4605,
+    "latency_s": 3.31,
+    "fit_residual": 0.0062,
+    "blur_score": 36.3,
+    "gt_dims": {
+      "length": 29.0,
+      "width": 22.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.638,
+    "mae_cm": 1.067,
+    "vw_error_pct": 27.82,
+    "iou_3d": 0.6854
+  },
+  {
+    "video_id": "book/batch-18/32",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 19.86,
+      "width": 13.46,
+      "height": 4.73
+    },
+    "volumetric_weight_kg": 0.2528,
+    "latency_s": 4.67,
+    "fit_residual": 0.015,
+    "blur_score": 89.1,
+    "gt_dims": {
+      "length": 20.0,
+      "width": 14.0,
+      "height": 3.0
+    },
+    "gt_vw_kg": 0.168,
+    "mae_cm": 0.803,
+    "vw_error_pct": 50.48,
+    "iou_3d": 0.589
+  },
+  {
+    "video_id": "book/batch-43/6",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 21.17,
+      "width": 20.83,
+      "height": 7.87
+    },
+    "volumetric_weight_kg": 0.6937,
+    "latency_s": 4.92,
+    "fit_residual": 0.0134,
+    "blur_score": 173.2,
+    "gt_dims": {
+      "length": 24.65,
+      "width": 21.13,
+      "height": 3.87
+    },
+    "gt_vw_kg": 0.4031,
+    "mae_cm": 2.593,
+    "vw_error_pct": 72.07,
+    "iou_3d": 0.3126
+  },
+  {
+    "video_id": "book/batch-11/32",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 21.62,
+      "width": 15.25,
+      "height": 3.93
+    },
+    "volumetric_weight_kg": 0.2595,
+    "latency_s": 3.63,
+    "fit_residual": 0.0079,
+    "blur_score": 23.2,
+    "gt_dims": {
+      "length": 25.0,
+      "width": 16.0,
+      "height": 3.0
+    },
+    "gt_vw_kg": 0.24,
+    "mae_cm": 1.687,
+    "vw_error_pct": 8.13,
+    "iou_3d": 0.6221
+  },
+  {
+    "video_id": "book/batch-36/49",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 29.07,
+      "width": 23.58,
+      "height": 4.37
+    },
+    "volumetric_weight_kg": 0.5985,
+    "latency_s": 4.94,
+    "fit_residual": 0.0101,
+    "blur_score": 66.0,
+    "gt_dims": {
+      "length": 28.36,
+      "width": 22.71,
+      "height": 3.0
+    },
+    "gt_vw_kg": 0.3865,
+    "mae_cm": 0.983,
+    "vw_error_pct": 54.86,
+    "iou_3d": 0.6272
+  },
+  {
+    "video_id": "book/batch-36/12",
+    "category": "book",
+    "status": "REJECTED",
+    "reason": "FRAME_TOO_BLURRY",
+    "measured_dims": {
+      "length": 31.85,
+      "width": 13.31,
+      "height": 1.2
+    },
+    "volumetric_weight_kg": 0.1017,
+    "latency_s": 4.26,
+    "fit_residual": 0.0274,
+    "blur_score": 11.9,
+    "gt_dims": {
+      "length": 21.71,
+      "width": 16.29,
+      "height": 4.32
+    },
+    "gt_vw_kg": 0.3056,
+    "mae_cm": 5.413,
+    "vw_error_pct": 66.73,
+    "iou_3d": 0.0845
+  },
+  {
+    "video_id": "book/batch-12/36",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 16.65,
+      "width": 12.14,
+      "height": 5.47
+    },
+    "volumetric_weight_kg": 0.2209,
+    "latency_s": 3.99,
+    "fit_residual": 0.0207,
+    "blur_score": 142.9,
+    "gt_dims": {
+      "length": 19.0,
+      "width": 13.0,
+      "height": 4.0
+    },
+    "gt_vw_kg": 0.1976,
+    "mae_cm": 1.56,
+    "vw_error_pct": 11.79,
+    "iou_3d": 0.4048
+  },
+  {
+    "video_id": "book/batch-20/35",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 23.04,
+      "width": 14.88,
+      "height": 2.98
+    },
+    "volumetric_weight_kg": 0.2043,
+    "latency_s": 4.97,
+    "fit_residual": 0.0125,
+    "blur_score": 32.2,
+    "gt_dims": {
+      "length": 24.0,
+      "width": 15.0,
+      "height": 2.0
+    },
+    "gt_vw_kg": 0.144,
+    "mae_cm": 0.687,
+    "vw_error_pct": 41.88,
+    "iou_3d": 0.3743
+  },
+  {
+    "video_id": "book/batch-46/25",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 15.47,
+      "width": 11.05,
+      "height": 5.61
+    },
+    "volumetric_weight_kg": 0.1921,
+    "latency_s": 4.02,
+    "fit_residual": 0.0107,
+    "blur_score": 502.1,
+    "gt_dims": {
+      "length": 18.24,
+      "width": 12.24,
+      "height": 2.9
+    },
+    "gt_vw_kg": 0.1297,
+    "mae_cm": 2.223,
+    "vw_error_pct": 48.15,
+    "iou_3d": 0.4433
+  },
+  {
+    "video_id": "book/batch-49/46",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 28.69,
+      "width": 13.8,
+      "height": 1.2
+    },
+    "volumetric_weight_kg": 0.095,
+    "latency_s": 3.26,
+    "fit_residual": 0.0109,
+    "blur_score": 61.1,
+    "gt_dims": {
+      "length": 23.0,
+      "width": 14.57,
+      "height": 3.57
+    },
+    "gt_vw_kg": 0.2394,
+    "mae_cm": 2.943,
+    "vw_error_pct": 60.32,
+    "iou_3d": 0.1694
+  },
+  {
+    "video_id": "book/batch-14/23",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 21.56,
+      "width": 14.58,
+      "height": 2.41
+    },
+    "volumetric_weight_kg": 0.1516,
+    "latency_s": 5.27,
+    "fit_residual": 0.0163,
+    "blur_score": 61.5,
+    "gt_dims": {
+      "length": 23.0,
+      "width": 15.0,
+      "height": 3.0
+    },
+    "gt_vw_kg": 0.207,
+    "mae_cm": 0.817,
+    "vw_error_pct": 26.76,
+    "iou_3d": 0.1305
+  },
+  {
+    "video_id": "book/batch-18/7",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 19.57,
+      "width": 13.36,
+      "height": 3.93
+    },
+    "volumetric_weight_kg": 0.2052,
+    "latency_s": 3.18,
+    "fit_residual": 0.0071,
+    "blur_score": 35.9,
+    "gt_dims": {
+      "length": 21.0,
+      "width": 14.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.294,
+    "mae_cm": 1.047,
+    "vw_error_pct": 30.2,
+    "iou_3d": 0.6981
+  },
+  {
+    "video_id": "book/batch-40/46",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 22.06,
+      "width": 14.66,
+      "height": 2.12
+    },
+    "volumetric_weight_kg": 0.1371,
+    "latency_s": 4.07,
+    "fit_residual": 0.0109,
+    "blur_score": 63.2,
+    "gt_dims": {
+      "length": 21.5,
+      "width": 14.71,
+      "height": 2.71
+    },
+    "gt_vw_kg": 0.1717,
+    "mae_cm": 0.4,
+    "vw_error_pct": 20.17,
+    "iou_3d": 0.7342
+  },
+  {
+    "video_id": "book/batch-16/13",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 19.59,
+      "width": 15.16,
+      "height": 2.2
+    },
+    "volumetric_weight_kg": 0.1304,
+    "latency_s": 3.31,
+    "fit_residual": 0.0113,
+    "blur_score": 22.3,
+    "gt_dims": {
+      "length": 22.0,
+      "width": 15.0,
+      "height": 3.0
+    },
+    "gt_vw_kg": 0.198,
+    "mae_cm": 1.123,
+    "vw_error_pct": 34.14,
+    "iou_3d": 0.6207
+  },
+  {
+    "video_id": "book/batch-6/31",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 22.15,
+      "width": 18.31,
+      "height": 14.99
+    },
+    "volumetric_weight_kg": 1.216,
+    "latency_s": 3.92,
+    "fit_residual": 0.0168,
+    "blur_score": 165.6,
+    "gt_dims": {
+      "length": 29.0,
+      "width": 22.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.7656,
+    "mae_cm": 6.51,
+    "vw_error_pct": 58.83,
+    "iou_3d": 0.302
+  },
+  {
+    "video_id": "book/batch-44/47",
+    "category": "book",
+    "status": "REJECTED",
+    "reason": "FRAME_TOO_BLURRY",
+    "measured_dims": {
+      "length": 18.22,
+      "width": 12.53,
+      "height": 3.55
+    },
+    "volumetric_weight_kg": 0.162,
+    "latency_s": 3.14,
+    "fit_residual": 0.0074,
+    "blur_score": 14.6,
+    "gt_dims": {
+      "length": 18.29,
+      "width": 12.07,
+      "height": 3.36
+    },
+    "gt_vw_kg": 0.1482,
+    "mae_cm": 0.24,
+    "vw_error_pct": 9.31,
+    "iou_3d": 0.8489
+  },
+  {
+    "video_id": "book/batch-2/45",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 20.93,
+      "width": 14.93,
+      "height": 2.0
+    },
+    "volumetric_weight_kg": 0.1249,
+    "latency_s": 3.6,
+    "fit_residual": 0.0131,
+    "blur_score": 50.8,
+    "gt_dims": {
+      "length": 22.0,
+      "width": 15.0,
+      "height": 2.0
+    },
+    "gt_vw_kg": 0.132,
+    "mae_cm": 0.38,
+    "vw_error_pct": 5.38,
+    "iou_3d": 0.6641
+  },
+  {
+    "video_id": "cereal_box/batch-19/37",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 23.68,
+      "width": 18.42,
+      "height": 7.93
+    },
+    "volumetric_weight_kg": 0.6917,
+    "latency_s": 3.9,
+    "fit_residual": 0.0064,
+    "blur_score": 67.6,
+    "gt_dims": {
+      "length": 25.0,
+      "width": 19.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.57,
+    "mae_cm": 1.277,
+    "vw_error_pct": 21.35,
+    "iou_3d": 0.6719
+  },
+  {
+    "video_id": "book/batch-31/2",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 19.44,
+      "width": 13.62,
+      "height": 1.2
+    },
+    "volumetric_weight_kg": 0.0635,
+    "latency_s": 3.78,
+    "fit_residual": 0.0075,
+    "blur_score": 40.6,
+    "gt_dims": {
+      "length": 18.57,
+      "width": 13.43,
+      "height": 1.57
+    },
+    "gt_vw_kg": 0.0784,
+    "mae_cm": 0.477,
+    "vw_error_pct": 18.98,
+    "iou_3d": 0.6754
+  },
+  {
+    "video_id": "book/batch-22/29",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 22.79,
+      "width": 15.25,
+      "height": 3.56
+    },
+    "volumetric_weight_kg": 0.2473,
+    "latency_s": 3.64,
+    "fit_residual": 0.0102,
+    "blur_score": 28.6,
+    "gt_dims": {
+      "length": 22.05,
+      "width": 15.33,
+      "height": 4.0
+    },
+    "gt_vw_kg": 0.2705,
+    "mae_cm": 0.42,
+    "vw_error_pct": 8.56,
+    "iou_3d": 0.8456
+  },
+  {
+    "video_id": "book/batch-41/13",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 17.43,
+      "width": 11.29,
+      "height": 5.28
+    },
+    "volumetric_weight_kg": 0.2076,
+    "latency_s": 4.22,
+    "fit_residual": 0.014,
+    "blur_score": 26.7,
+    "gt_dims": {
+      "length": 18.0,
+      "width": 11.0,
+      "height": 4.0
+    },
+    "gt_vw_kg": 0.1584,
+    "mae_cm": 0.713,
+    "vw_error_pct": 31.06,
+    "iou_3d": 0.7134
+  },
+  {
+    "video_id": "book/batch-18/34",
+    "category": "book",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 21.08,
+      "width": 14.31,
+      "height": 6.47
+    },
+    "volumetric_weight_kg": 0.3902,
+    "latency_s": 3.65,
+    "fit_residual": 0.0121,
+    "blur_score": 107.4,
+    "gt_dims": {
+      "length": 22.0,
+      "width": 14.0,
+      "height": 7.0
+    },
+    "gt_vw_kg": 0.4312,
+    "mae_cm": 0.587,
+    "vw_error_pct": 9.51,
+    "iou_3d": 0.8354
+  },
+  {
+    "video_id": "cereal_box/batch-28/13",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 20.07,
+      "width": 15.62,
+      "height": 7.45
+    },
+    "volumetric_weight_kg": 0.4672,
+    "latency_s": 4.03,
+    "fit_residual": 0.0146,
+    "blur_score": 120.0,
+    "gt_dims": {
+      "length": 21.0,
+      "width": 15.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.315,
+    "mae_cm": 1.333,
+    "vw_error_pct": 48.32,
+    "iou_3d": 0.5685
+  },
+  {
+    "video_id": "cereal_box/batch-28/39",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 20.54,
+      "width": 13.09,
+      "height": 6.58
+    },
+    "volumetric_weight_kg": 0.3538,
+    "latency_s": 5.44,
+    "fit_residual": 0.0108,
+    "blur_score": 82.1,
+    "gt_dims": {
+      "length": 19.0,
+      "width": 13.0,
+      "height": 7.0
+    },
+    "gt_vw_kg": 0.3458,
+    "mae_cm": 0.683,
+    "vw_error_pct": 2.31,
+    "iou_3d": 0.8125
+  },
+  {
+    "video_id": "cereal_box/batch-36/49",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 24.14,
+      "width": 12.81,
+      "height": 6.44
+    },
+    "volumetric_weight_kg": 0.398,
+    "latency_s": 3.58,
+    "fit_residual": 0.0094,
+    "blur_score": 92.2,
+    "gt_dims": {
+      "length": 23.0,
+      "width": 12.0,
+      "height": 7.0
+    },
+    "gt_vw_kg": 0.3864,
+    "mae_cm": 0.837,
+    "vw_error_pct": 3.0,
+    "iou_3d": 0.8112
+  },
+  {
+    "video_id": "cereal_box/batch-31/32",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 47.31,
+      "width": 26.21,
+      "height": 6.88
+    },
+    "volumetric_weight_kg": 1.7074,
+    "latency_s": 3.49,
+    "fit_residual": 0.014,
+    "blur_score": 135.7,
+    "gt_dims": {
+      "length": 33.0,
+      "width": 25.0,
+      "height": 8.0
+    },
+    "gt_vw_kg": 1.32,
+    "mae_cm": 5.547,
+    "vw_error_pct": 29.35,
+    "iou_3d": 0.2368
+  },
+  {
+    "video_id": "cereal_box/batch-12/1",
+    "category": "cereal_box",
+    "status": "REJECTED",
+    "reason": "FRAME_TOO_BLURRY",
+    "measured_dims": {
+      "length": 32.71,
+      "width": 19.78,
+      "height": 6.32
+    },
+    "volumetric_weight_kg": 0.8183,
+    "latency_s": 4.46,
+    "fit_residual": 0.0113,
+    "blur_score": 12.6,
+    "gt_dims": {
+      "length": 31.0,
+      "width": 21.0,
+      "height": 7.0
+    },
+    "gt_vw_kg": 0.9114,
+    "mae_cm": 1.203,
+    "vw_error_pct": 10.22,
+    "iou_3d": 0.5159
+  },
+  {
+    "video_id": "cereal_box/batch-1/4",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 27.46,
+      "width": 19.53,
+      "height": 5.82
+    },
+    "volumetric_weight_kg": 0.6245,
+    "latency_s": 2.75,
+    "fit_residual": 0.0111,
+    "blur_score": 47.6,
+    "gt_dims": {
+      "length": 27.0,
+      "width": 19.0,
+      "height": 7.0
+    },
+    "gt_vw_kg": 0.7182,
+    "mae_cm": 0.723,
+    "vw_error_pct": 13.05,
+    "iou_3d": 0.7954
+  },
+  {
+    "video_id": "cereal_box/batch-32/48",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 38.59,
+      "width": 13.22,
+      "height": 11.38
+    },
+    "volumetric_weight_kg": 1.1608,
+    "latency_s": 2.64,
+    "fit_residual": 0.0134,
+    "blur_score": 124.2,
+    "gt_dims": {
+      "length": 25.0,
+      "width": 16.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.48,
+    "mae_cm": 7.25,
+    "vw_error_pct": 141.83,
+    "iou_3d": 0.1612
+  },
+  {
+    "video_id": "cereal_box/batch-8/16",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 17.81,
+      "width": 14.25,
+      "height": 5.26
+    },
+    "volumetric_weight_kg": 0.2667,
+    "latency_s": 3.26,
+    "fit_residual": 0.0059,
+    "blur_score": 66.8,
+    "gt_dims": {
+      "length": 17.0,
+      "width": 14.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.2856,
+    "mae_cm": 0.6,
+    "vw_error_pct": 6.62,
+    "iou_3d": 0.8094
+  },
+  {
+    "video_id": "cereal_box/batch-27/44",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 20.92,
+      "width": 20.04,
+      "height": 8.75
+    },
+    "volumetric_weight_kg": 0.7334,
+    "latency_s": 5.54,
+    "fit_residual": 0.0206,
+    "blur_score": 83.3,
+    "gt_dims": {
+      "length": 22.0,
+      "width": 20.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.528,
+    "mae_cm": 1.29,
+    "vw_error_pct": 38.9,
+    "iou_3d": 0.5724
+  },
+  {
+    "video_id": "cereal_box/batch-2/13",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 18.36,
+      "width": 14.35,
+      "height": 4.86
+    },
+    "volumetric_weight_kg": 0.2562,
+    "latency_s": 2.45,
+    "fit_residual": 0.0101,
+    "blur_score": 169.9,
+    "gt_dims": {
+      "length": 19.0,
+      "width": 14.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.266,
+    "mae_cm": 0.377,
+    "vw_error_pct": 3.68,
+    "iou_3d": 0.5581
+  },
+  {
+    "video_id": "cereal_box/batch-31/28",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 24.86,
+      "width": 17.17,
+      "height": 5.78
+    },
+    "volumetric_weight_kg": 0.493,
+    "latency_s": 3.29,
+    "fit_residual": 0.0066,
+    "blur_score": 40.2,
+    "gt_dims": {
+      "length": 25.0,
+      "width": 17.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.425,
+    "mae_cm": 0.363,
+    "vw_error_pct": 16.0,
+    "iou_3d": 0.5883
+  },
+  {
+    "video_id": "cereal_box/batch-30/16",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 19.15,
+      "width": 14.6,
+      "height": 6.58
+    },
+    "volumetric_weight_kg": 0.3678,
+    "latency_s": 4.54,
+    "fit_residual": 0.0118,
+    "blur_score": 134.6,
+    "gt_dims": {
+      "length": 19.0,
+      "width": 15.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.285,
+    "mae_cm": 0.71,
+    "vw_error_pct": 29.05,
+    "iou_3d": 0.6812
+  },
+  {
+    "video_id": "cereal_box/batch-29/48",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 15.56,
+      "width": 6.31,
+      "height": 4.97
+    },
+    "volumetric_weight_kg": 0.0975,
+    "latency_s": 3.97,
+    "fit_residual": 0.0138,
+    "blur_score": 318.4,
+    "gt_dims": {
+      "length": 16.0,
+      "width": 12.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.192,
+    "mae_cm": 2.053,
+    "vw_error_pct": 49.22,
+    "iou_3d": 0.3926
+  },
+  {
+    "video_id": "cereal_box/batch-30/48",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 37.9,
+      "width": 23.92,
+      "height": 15.95
+    },
+    "volumetric_weight_kg": 2.8915,
+    "latency_s": 2.99,
+    "fit_residual": 0.0212,
+    "blur_score": 38.2,
+    "gt_dims": {
+      "length": 32.0,
+      "width": 26.0,
+      "height": 7.0
+    },
+    "gt_vw_kg": 1.1648,
+    "mae_cm": 5.643,
+    "vw_error_pct": 148.24,
+    "iou_3d": 0.2027
+  },
+  {
+    "video_id": "cereal_box/batch-15/42",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 23.14,
+      "width": 19.75,
+      "height": 5.68
+    },
+    "volumetric_weight_kg": 0.5189,
+    "latency_s": 2.57,
+    "fit_residual": 0.0062,
+    "blur_score": 18.2,
+    "gt_dims": {
+      "length": 23.0,
+      "width": 19.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.5244,
+    "mae_cm": 0.403,
+    "vw_error_pct": 1.05,
+    "iou_3d": 0.8107
+  },
+  {
+    "video_id": "cereal_box/batch-19/43",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 17.1,
+      "width": 14.43,
+      "height": 7.14
+    },
+    "volumetric_weight_kg": 0.3525,
+    "latency_s": 4.75,
+    "fit_residual": 0.0116,
+    "blur_score": 315.1,
+    "gt_dims": {
+      "length": 19.0,
+      "width": 15.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.342,
+    "mae_cm": 1.203,
+    "vw_error_pct": 3.07,
+    "iou_3d": 0.4614
+  },
+  {
+    "video_id": "cereal_box/batch-35/42",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 20.96,
+      "width": 14.15,
+      "height": 4.85
+    },
+    "volumetric_weight_kg": 0.2878,
+    "latency_s": 3.07,
+    "fit_residual": 0.0136,
+    "blur_score": 27.1,
+    "gt_dims": {
+      "length": 20.0,
+      "width": 14.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.28,
+    "mae_cm": 0.42,
+    "vw_error_pct": 2.79,
+    "iou_3d": 0.7384
+  },
+  {
+    "video_id": "cereal_box/batch-18/17",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 18.82,
+      "width": 15.53,
+      "height": 5.0
+    },
+    "volumetric_weight_kg": 0.2924,
+    "latency_s": 2.91,
+    "fit_residual": 0.0064,
+    "blur_score": 102.8,
+    "gt_dims": {
+      "length": 19.0,
+      "width": 15.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.285,
+    "mae_cm": 0.237,
+    "vw_error_pct": 2.6,
+    "iou_3d": 0.8586
+  },
+  {
+    "video_id": "cereal_box/batch-19/9",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 26.71,
+      "width": 20.46,
+      "height": 5.6
+    },
+    "volumetric_weight_kg": 0.6124,
+    "latency_s": 4.22,
+    "fit_residual": 0.0055,
+    "blur_score": 41.3,
+    "gt_dims": {
+      "length": 26.0,
+      "width": 20.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.624,
+    "mae_cm": 0.523,
+    "vw_error_pct": 1.86,
+    "iou_3d": 0.5048
+  },
+  {
+    "video_id": "cereal_box/batch-32/14",
+    "category": "cereal_box",
+    "status": "REJECTED",
+    "reason": "BOX_TRUNCATED",
+    "measured_dims": {
+      "length": 26.48,
+      "width": 19.78,
+      "height": 8.61
+    },
+    "volumetric_weight_kg": 0.9023,
+    "latency_s": 3.97,
+    "fit_residual": 0.0038,
+    "blur_score": 91.8,
+    "gt_dims": {
+      "length": 27.0,
+      "width": 21.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.6804,
+    "mae_cm": 1.45,
+    "vw_error_pct": 32.61,
+    "iou_3d": 0.6301
+  },
+  {
+    "video_id": "cereal_box/batch-29/41",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 36.01,
+      "width": 15.98,
+      "height": 15.17
+    },
+    "volumetric_weight_kg": 1.7463,
+    "latency_s": 3.79,
+    "fit_residual": 0.0235,
+    "blur_score": 145.5,
+    "gt_dims": {
+      "length": 28.0,
+      "width": 20.0,
+      "height": 10.0
+    },
+    "gt_vw_kg": 1.12,
+    "mae_cm": 5.733,
+    "vw_error_pct": 55.92,
+    "iou_3d": 0.1961
+  },
+  {
+    "video_id": "cereal_box/batch-36/6",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 25.64,
+      "width": 18.93,
+      "height": 5.7
+    },
+    "volumetric_weight_kg": 0.5529,
+    "latency_s": 4.54,
+    "fit_residual": 0.026,
+    "blur_score": 114.5,
+    "gt_dims": {
+      "length": 25.0,
+      "width": 20.0,
+      "height": 5.0
+    },
+    "gt_vw_kg": 0.5,
+    "mae_cm": 0.803,
+    "vw_error_pct": 10.58,
+    "iou_3d": 0.6134
+  },
+  {
+    "video_id": "cereal_box/batch-19/26",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 27.21,
+      "width": 20.91,
+      "height": 6.78
+    },
+    "volumetric_weight_kg": 0.7716,
+    "latency_s": 3.58,
+    "fit_residual": 0.0051,
+    "blur_score": 136.0,
+    "gt_dims": {
+      "length": 26.0,
+      "width": 19.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.5928,
+    "mae_cm": 1.3,
+    "vw_error_pct": 30.16,
+    "iou_3d": 0.2884
+  },
+  {
+    "video_id": "cereal_box/batch-37/17",
+    "category": "cereal_box",
+    "status": "ACCEPTED",
+    "reason": "ACCEPT",
+    "measured_dims": {
+      "length": 23.28,
+      "width": 20.26,
+      "height": 6.58
+    },
+    "volumetric_weight_kg": 0.621,
+    "latency_s": 5.26,
+    "fit_residual": 0.0195,
+    "blur_score": 255.5,
+    "gt_dims": {
+      "length": 27.0,
+      "width": 21.0,
+      "height": 6.0
+    },
+    "gt_vw_kg": 0.6804,
+    "mae_cm": 1.68,
+    "vw_error_pct": 8.73,
+    "iou_3d": 0.7055
+  }
+]
