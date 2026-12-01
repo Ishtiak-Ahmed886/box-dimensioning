@@ -543,7 +543,15 @@ class MethodAMultiView:
         q_frame1 = self.quality_gate.validate_frame(img1, corners1, frame1.image_width, frame1.image_height, roi_bbox=roi1)
         q_frame2 = self.quality_gate.validate_frame(img2, corners2, frame2.image_width, frame2.image_height, roi_bbox=roi2)
 
-        initial_gate = q_frame1 if q_frame1.status == "REJECTED" else q_frame2
+        # Reject for truncation if either keyframe is truncated; reject for blur only if BOTH keyframes are blurry
+        if q_frame1.reason_code == "BOX_TRUNCATED":
+            initial_gate = q_frame1
+        elif q_frame2.reason_code == "BOX_TRUNCATED":
+            initial_gate = q_frame2
+        elif q_frame1.is_blurry and q_frame2.is_blurry:
+            initial_gate = q_frame1 if q_frame1.blur_score >= q_frame2.blur_score else q_frame2
+        else:
+            initial_gate = q_frame1 if not q_frame1.is_blurry else q_frame2
 
         # Collect ground plane normal if present in AR metadata
         gp_normal = None
