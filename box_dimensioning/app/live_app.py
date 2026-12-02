@@ -723,23 +723,15 @@ with tab_live:
         if "Browser / Phone" in cam_mode:
             st.subheader("📸 Browser Live Device Camera")
 
-            webrtc_available = False
-            try:
-                from streamlit_webrtc import webrtc_streamer, WebRtcMode
-                from box_dimensioning.app.webrtc_processor import BoxVideoProcessor
-                webrtc_available = True
-            except ImportError:
-                pass
-
             scan_mode = st.radio(
                 "Capture Mode:",
-                ["📷 Single Photo Snapshot (Recommended on Cloud)", "🎥 Real-Time Video Stream (WebRTC)"],
+                ["📷 Live Camera Snapshot", "🎥 Upload Phone Video (.mp4 / .mov)"],
                 index=0,
                 horizontal=True,
             )
 
-            st.info("💡 **Instructions:** Place or hold a cardboard box or parcel in clear view. "
-                     "Use **Single Photo Snapshot** on Streamlit Cloud/mobile (reliable over HTTPS), or **WebRTC** when streaming locally.")
+            st.info("💡 **Instructions:** Point your phone/laptop camera at any box and take a snapshot, "
+                     "or upload a short phone video (`.mp4` / `.mov`) for multi-frame measurement.")
 
             ref_choice = st.selectbox(
                 "Scale Reference Anchor (Fiducial):",
@@ -747,48 +739,48 @@ with tab_live:
                 index=0
             )
 
-            if "Real-Time" in scan_mode and webrtc_available:
-                # --- WebRTC Real-Time Video Streaming ---
-                st.markdown("**📹 Live Camera Feed** — point your phone/laptop camera at any box (switch to *Single Photo Snapshot* above if your network blocks WebRTC):")
+            if "Upload Phone Video" in scan_mode:
+                uploaded_vid = st.file_uploader("Upload a short parcel video (.mp4 / .mov)", type=["mp4", "mov", "avi"])
+                if uploaded_vid is not None:
+                    import tempfile
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp_f:
+                        tmp_f.write(uploaded_vid.read())
+                        tmp_vid_path = tmp_f.name
+                    cap_v = cv2.VideoCapture(tmp_vid_path)
+                    total_f = int(cap_v.get(cv2.CAP_PROP_FRAME_COUNT)) or 1
+                    pick_idxs = np.linspace(0, max(0, total_f - 1), min(6, total_f), dtype=int)
+                    cam_tracker = CameraBoxTracker(
+                        default_distance_cm=cam_dist,
+                        detection_interval=1,
+                        tracker_type=cam_engine,
+                    )
+                    last_res = None
+                    for fi in pick_idxs:
+                        cap_v.set(cv2.CAP_PROP_POS_FRAMES, int(fi))
+                        ok, v_frame = cap_v.read()
+                        if ok and v_frame is not None:
+                            last_res = cam_tracker.process_frame(v_frame)
+                    cap_v.release()
+                    try:
+                        os.remove(tmp_vid_path)
+                    except OSError:
+                        pass
 
-                ctx = webrtc_streamer(
-                    key="box-dimensioner-live",
-                    mode=WebRtcMode.SENDRECV,
-                    video_processor_factory=BoxVideoProcessor,
-                    media_stream_constraints={
-                        "video": {"facingMode": "environment", "width": {"ideal": 640}, "height": {"ideal": 480}},
-                        "audio": False,
-                    },
-                    rtc_configuration={
-                        "iceServers": [
-                            {"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"]},
-                            {
-                                "urls": ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443"],
-                                "username": "openrelayproject",
-                                "credential": "openrelayproject",
-                            },
-                        ]
-                    },
-                    async_processing=True,
-                )
-
-                # Live metric display
-                if ctx.video_processor:
-                    live_metrics = st.empty()
-                    r = ctx.video_processor.latest_result
-                    d = r.get("dimensions_cm", {"length": 0, "width": 0, "height": 0})
-                    vw = r.get("volumetric_weight_kg", 0)
-                    state = r.get("state", "INITIALIZING")
-                    fps = r.get("fps", 0)
-                    status_icon = "🟢" if state == TrackingState.TRACKING else "🟡" if state == TrackingState.INITIALIZING else "🔴"
-
-                    with live_metrics.container():
-                        m1, m2 = st.columns(2)
-                        m1.metric("Status", f"{status_icon} {state}")
-                        m2.metric("Speed", f"{fps:.1f} FPS")
-                        m3, m4 = st.columns(2)
-                        m3.metric("Dimensions (L × W × H)", f"{d['length']:.1f} × {d['width']:.1f} × {d['height']:.1f} cm")
-                        m4.metric("Volumetric Weight", f"{vw:.3f} kg")
+                    if last_res is not None:
+                        annotated_rgb = cv2.cvtColor(last_res["annotated_frame"], cv2.COLOR_BGR2RGB)
+                        frame_placeholder.image(annotated_rgb, channels="RGB", use_container_width=True)
+                        d = last_res["dimensions_cm"]
+                        vw = last_res["volumetric_weight_kg"]
+                        status_color = "🟢" if last_res["state"] == TrackingState.TRACKING else "🟡"
+                        with metric_placeholder.container():
+                            r1, r2 = st.columns(2)
+                            r1.metric("Status", f"{status_color} {last_res['state']}")
+                            r2.metric("Frames Processed", f"{len(pick_idxs)}")
+                            r3, r4 = st.columns(2)
+                            r3.metric("Dimensions (L x W x H)", f"{d['length']:.1f} x {d['width']:.1f} x {d['height']:.1f} cm")
+                            r4.metric("Volumetric Weight", f"{vw:.3f} kg")
+                    else:
+                        st.warning("Could not decode frames from the uploaded video.")
 
             else:
                 # --- Single Photo Snapshot (fallback) ---
