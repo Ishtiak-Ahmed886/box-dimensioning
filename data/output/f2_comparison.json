@@ -1,0 +1,62 @@
+[
+  {
+    "sequence_id": "book/batch-18/31",
+    "classical": {
+      "corners": 8,
+      "bbox_iou_vs_gt": 0.2952,
+      "latency_ms": 431.0
+    },
+    "learned_yolo_pose": {
+      "method": "custom_trained_yolo_corner_pose",
+      "confidence": 0.7207,
+      "corners": 8,
+      "bbox_iou_vs_gt": 0.7849,
+      "latency_ms": 40245.0
+    }
+  },
+  {
+    "sequence_id": "book/batch-11/2",
+    "classical": {
+      "corners": 8,
+      "bbox_iou_vs_gt": 0.3974,
+      "latency_ms": 360.1
+    },
+    "learned_yolo_pose": {
+      "method": "custom_trained_yolo_corner_pose",
+      "confidence": 0.8494,
+      "corners": 8,
+      "bbox_iou_vs_gt": 0.7854,
+      "latency_ms": 254.2
+    }
+  },
+  {
+    "sequence_id": "cereal_box/batch-5/28",
+    "classical": {
+      "corners": 8,
+      "bbox_iou_vs_gt": 0.6047,
+      "latency_ms": 537.6
+    },
+    "learned_yolo_pose": {
+      "method": "custom_trained_yolo_corner_pose",
+      "confidence": 0.8932,
+      "corners": 8,
+      "bbox_iou_vs_gt": 0.974,
+      "latency_ms": 206.9
+    }
+  },
+  {
+    "sequence_id": "cereal_box/batch-26/22",
+    "classical": {
+      "corners": 8,
+      "bbox_iou_vs_gt": 0.1682,
+      "latency_ms": 284.6
+    },
+    "learned_yolo_pose": {
+      "method": "custom_trained_yolo_corner_pose",
+      "confidence": 0.8332,
+      "corners": 8,
+      "bbox_iou_vs_gt": 0.8279,
+      "latency_ms": 183.5
+    }
+  }
+]

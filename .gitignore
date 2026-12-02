@@ -19,6 +19,7 @@ data/dataset_box/
 data/dataset_box_pose/
 data/objectron/
 box_dimensioning_project/
+box_dimensioning_claude.zip
 yolov8n.pt
 yolov8n-pose.pt
 scratch/

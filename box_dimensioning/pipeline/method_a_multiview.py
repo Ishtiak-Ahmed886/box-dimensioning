@@ -38,6 +38,7 @@ class MeasurementResult:
     fit_residual: float
     reprojected_frame_index: int = 0
     reprojected_wireframe_2d: Optional[np.ndarray] = None
+    solver_path: str = "2d_bbox_multiview"
 
 
 class MethodAMultiView:
@@ -561,6 +562,7 @@ class MethodAMultiView:
         # Step 4: Multi-View 2D-BBox -> 3D Rigid Cuboid Fitting (primary when >=4 views available)
         fitted_box = None
         fit_residual = 0.05
+        solver_path = "sift_dlt_triangulation"
         if n_total >= 4 and hasattr(self.detector, "detect"):
             cached_bboxes: Dict[int, Tuple[int, int, int, int]] = {
                 k: v.get("bounding_box", (0, 0, 0, 0)) for k, v in det_cache.items() if isinstance(v, dict)
@@ -602,6 +604,7 @@ class MethodAMultiView:
                         mv_bboxes, mv_ps, mv_vs, mv_ws, mv_hs, ground_normal=gp_normal
                     )
                     fit_residual = max(0.0, (1.0 - mean_iou2d) * 0.15)
+                    solver_path = "2d_bbox_multiview"
                 except Exception:
                     fitted_box = None
 
@@ -657,4 +660,5 @@ class MethodAMultiView:
             fit_residual=round(fit_residual, 4),
             reprojected_frame_index=idx1,
             reprojected_wireframe_2d=reproj_wireframe,
+            solver_path=solver_path,
         )

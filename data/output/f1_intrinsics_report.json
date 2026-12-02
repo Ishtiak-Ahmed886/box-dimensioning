@@ -1,0 +1,8 @@
+{
+  "rms_reprojection_error_px": 0.4087,
+  "meets_A1": true,
+  "valid_images_count": 13,
+  "objectron_sequence": "cereal_box/batch-26/22",
+  "reprojected_corners_count": 8,
+  "in_frame_corners": 8
+}

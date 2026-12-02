@@ -121,23 +121,58 @@ class BenchmarkAggregator:
         def calc_stats(results: List[Dict]) -> Dict:
             if not results:
                 return {}
-            maes = [r["mae_cm"] for r in results]
-            vw_withins = [1.0 if r["within_15_pct"] else 0.0 for r in results]
-            ious = [r["iou_3d"] for r in results]
+            acc = [r for r in results if r.get("status") == "ACCEPTED"]
+            target = acc if acc else results
+            maes = [r["mae_cm"] for r in target]
+            vw_withins = [1.0 if r["within_15_pct"] else 0.0 for r in target]
+            ious = [r["iou_3d"] for r in target]
             lats = [r["latency_seconds"] for r in results]
             accepted = [1.0 if r.get("status") == "ACCEPTED" else 0.0 for r in results]
 
+            # Rejection reasons & solver path counts
+            rej_reasons: Dict[str, int] = {}
+            solver_paths: Dict[str, int] = {}
+            for r in results:
+                sp = r.get("solver_path", "unknown")
+                solver_paths[sp] = solver_paths.get(sp, 0) + 1
+                if r.get("status") == "REJECTED":
+                    rc = r.get("reason_code", "UNKNOWN")
+                    rej_reasons[rc] = rej_reasons.get(rc, 0) + 1
+
+            # Per-category accepted stats
+            per_cat: Dict[str, Dict] = {}
+            for cat in sorted({r.get("category", "unknown") for r in results}):
+                cat_all = [r for r in results if r.get("category") == cat]
+                cat_acc = [r for r in cat_all if r.get("status") == "ACCEPTED"]
+                c_tgt = cat_acc if cat_acc else cat_all
+                per_cat[cat] = {
+                    "total": len(cat_all),
+                    "accepted": len(cat_acc),
+                    "mean_mae_cm": round(float(np.mean([r["mae_cm"] for r in c_tgt])), 3),
+                    "vw_within_15pct_pct": round(float(np.mean([1.0 if r["within_15_pct"] else 0.0 for r in c_tgt]) * 100.0), 2),
+                    "mean_3d_iou": round(float(np.mean([r["iou_3d"] for r in c_tgt])), 4),
+                }
+
             return {
                 "total_sequences": len(results),
+                "accepted_sequences": len(acc),
                 "acceptance_rate_pct": round(float(np.mean(accepted) * 100.0), 2),
                 "mean_mae_cm": round(float(np.mean(maes)), 3),
+                "median_mae_cm": round(float(np.median(maes)), 3),
                 "std_mae_cm": round(float(np.std(maes)), 3),
+                "max_mae_cm": round(float(np.max(maes)), 3),
                 "volumetric_weight_within_15pct_fraction": round(float(np.mean(vw_withins)), 4),
                 "volumetric_weight_within_15pct_pct": round(float(np.mean(vw_withins) * 100.0), 2),
                 "mean_3d_iou": round(float(np.mean(ious)), 4),
+                "median_3d_iou": round(float(np.median(ious)), 4),
                 "mean_latency_seconds": round(float(np.mean(lats)), 4),
+                "warm_mean_latency_seconds": round(float(np.mean(lats[1:]) if len(lats) > 1 else lats[0]), 4),
+                "cold_latency_seconds": round(float(lats[0]), 4),
                 "p95_latency_seconds": round(float(np.percentile(lats, 95)), 4) if len(lats) > 0 else 0.0,
                 "max_latency_seconds": round(float(np.max(lats)), 4),
+                "rejection_reasons": rej_reasons,
+                "solver_paths": solver_paths,
+                "per_category": per_cat,
             }
 
         stats_a = calc_stats(self.method_a_results)

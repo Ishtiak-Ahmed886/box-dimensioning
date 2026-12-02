@@ -1,0 +1,84 @@
+{
+  "sequence_id": "cereal_box/batch-5/28",
+  "status": "ACCEPTED",
+  "method": "METHOD_A_MULTIVIEW",
+  "dimensions_cm": {
+    "length": 27.18,
+    "width": 19.48,
+    "height": 7.21
+  },
+  "volumetric_weight_kg": 0.7639,
+  "quality_flags": {
+    "is_truncated": false,
+    "blur_score": 179.01,
+    "is_blurry": false,
+    "baseline_meters": 0.13816450768047725,
+    "fit_residual": 0.005,
+    "reason_code": "ACCEPT"
+  },
+  "selected_frames": [
+    182,
+    218
+  ],
+  "latency_seconds": 4.8389,
+  "solver_path": "2d_bbox_multiview",
+  "reprojected_frame_index": 182,
+  "reprojected_wireframe_2d": [
+    [
+      654.8377685546875,
+      1008.9356689453125
+    ],
+    [
+      249.78428649902344,
+      1501.1995849609375
+    ],
+    [
+      930.6312866210938,
+      1914.000244140625
+    ],
+    [
+      208.8583221435547,
+      338.1944580078125
+    ],
+    [
+      1034.1370849609375,
+      222.5320281982422
+    ],
+    [
+      468.7674255371094,
+      1394.716552734375
+    ],
+    [
+      1113.9246826171875,
+      1699.3900146484375
+    ],
+    [
+      463.4724426269531,
+      380.93682861328125
+    ],
+    [
+      1232.3634033203125,
+      307.0654602050781
+    ]
+  ],
+  "measured_box_3d": "<box_dimensioning.dataset.box_geometry.Box object at 0x0000023819B39D90>",
+  "evaluation": {
+    "ground_truth_dimensions_cm": {
+      "length": 27.0,
+      "width": 20.0,
+      "height": 6.0
+    },
+    "ground_truth_volumetric_weight_kg": 0.648,
+    "dimension_errors_cm": {
+      "error_length": 0.18,
+      "error_width": 0.52,
+      "error_height": 1.21,
+      "mae_cm": 0.64
+    },
+    "volumetric_weight_error_pct": 17.89,
+    "volumetric_weight_within_15_pct": false,
+    "iou_3d": 0.7966,
+    "iou_3d_ge_0_50": true
+  },
+  "reprojection_image_path": "C:\\Users\\Istiak\\OneDrive\\Documents\\content_creation1\\data\\output\\f6_cereal_box_batch-5_28_wireframe.jpg"
+}

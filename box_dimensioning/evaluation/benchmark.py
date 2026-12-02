@@ -97,13 +97,17 @@ def run_benchmark(
             if seq.ground_truth is None or len(seq.frames) < 2:
                 continue
 
+            cat_name = seq_id.split("/")[0] if "/" in seq_id else "unknown"
             # Run Method A
             res_a = dimensioner.dimension_sequence(seq, method="METHOD_A_MULTIVIEW")
             if "evaluation" in res_a:
                 ev_a = res_a["evaluation"]
                 aggregator.add_result("METHOD_A_MULTIVIEW", {
                     "sequence_id": seq_id,
+                    "category": cat_name,
                     "status": res_a["status"],
+                    "reason_code": res_a["quality_flags"]["reason_code"],
+                    "solver_path": res_a.get("solver_path", "unknown"),
                     "mae_cm": ev_a["dimension_errors_cm"]["mae_cm"],
                     "within_15_pct": ev_a["volumetric_weight_within_15_pct"],
                     "iou_3d": ev_a["iou_3d"],
@@ -116,25 +120,32 @@ def run_benchmark(
                 ev_b = res_b["evaluation"]
                 aggregator.add_result("METHOD_B_SINGLEVIEW", {
                     "sequence_id": seq_id,
+                    "category": cat_name,
                     "status": res_b["status"],
+                    "reason_code": res_b["quality_flags"]["reason_code"],
+                    "solver_path": res_b.get("solver_path", "unknown"),
                     "mae_cm": ev_b["dimension_errors_cm"]["mae_cm"],
                     "within_15_pct": ev_b["volumetric_weight_within_15_pct"],
                     "iou_3d": ev_b["iou_3d"],
                     "latency_seconds": res_b["latency_seconds"],
                 })
 
-            # Evaluate Quality Gate truncation rejection honestly using actual detector (no GT fallback!)
-            f0 = seq.get_frame(0)
-            img0 = seq.get_image(0)
-            if img0 is not None:
+            # Evaluate Quality Gate truncation rejection across up to 10 evenly-spaced frames per video (no GT fallback!)
+            n_f = len(seq.frames)
+            eval_idxs = np.linspace(0, n_f - 1, min(10, n_f), dtype=int).tolist()
+            for fi in eval_idxs:
+                fg = seq.get_frame(fi)
+                im = seq.get_image(fi)
+                if im is None:
+                    continue
                 gt_pts_2d = seq.ground_truth.box_3d.project_to_image(
-                    f0.projection_matrix, f0.view_matrix, f0.image_width, f0.image_height
+                    fg.projection_matrix, fg.view_matrix, fg.image_width, fg.image_height
                 )
-                is_trunc = quality_gate.is_gt_truncated(gt_pts_2d[1:9], f0.image_width, f0.image_height)
-                det_res = dimensioner.detector.detect(img0)
+                is_trunc = quality_gate.is_gt_truncated(gt_pts_2d[1:9], fg.image_width, fg.image_height)
+                det_res = dimensioner.method_a.detector.detect(im)
                 eval_corners = det_res.get("corners_8_2d") if det_res.get("corners_8_2d") is not None else det_res.get("corners_2d", np.empty((0, 2)))
-                roi0 = det_res.get("bounding_box") or det_res.get("bounding_rect")
-                q_rep = quality_gate.validate_frame(img0, eval_corners, f0.image_width, f0.image_height, roi_bbox=roi0)
+                roi_fi = det_res.get("bounding_box") or det_res.get("bounding_rect")
+                q_rep = quality_gate.validate_frame(im, eval_corners, fg.image_width, fg.image_height, roi_bbox=roi_fi)
                 gt_truncations.append(is_trunc)
                 gate_rejections.append(q_rep.is_truncated)
 
@@ -212,37 +223,43 @@ def generate_markdown_report(report: Dict) -> str:
 
     # A5
     mb = report.get('benchmark_summary', {}).get('method_b', {})
-    a5_status = 'EVALUATED' if mb.get('count', 0) > 0 else 'NOT_RUN'
+    a5_status = 'EVALUATED' if mb.get('total_sequences', 0) > 0 else 'NOT_RUN'
     lines.append(f"| **A5: Method B Comparison** | Full comparative eval | MAE {mb.get('mean_mae_cm', 'N/A')} cm, IoU {mb.get('mean_3d_iou', 'N/A')} | {a5_status} |")
 
     # A6
     a6 = cr.get("A6_quality_gate", {})
     tpr_val = a6.get('truncation_rejection_rate_tpr')
     fpr_val = a6.get('false_rejection_rate_fpr')
+    n_a6 = (a6.get('total_truncated_frames', 0) + a6.get('total_visible_frames', 0))
     tpr_str = f"{tpr_val*100:.1f}%" if tpr_val is not None else "N/A"
     fpr_str = f"{fpr_val*100:.1f}%" if fpr_val is not None else "N/A"
-    lines.append(f"| **A6: Quality Gate** | TPR >= 90%, FPR <= 10% | TPR: {tpr_str}, FPR: {fpr_str} | {'PASSED' if a6.get('meets_A6_rejection_criteria') else 'FAILED'} |")
+    lines.append(f"| **A6: Quality Gate** | TPR >= 90%, FPR <= 10% | TPR: {tpr_str}, FPR: {fpr_str} ({n_a6} frames) | {'PASSED' if a6.get('meets_A6_rejection_criteria') else 'FAILED'} |")
 
     # A7
-    lines.append(f"| **A7: Method A Latency** | <= 2.0 s per meas | {report.get('benchmark_summary', {}).get('method_a', {}).get('mean_latency_seconds', 'N/A')} s | {'PASSED' if cr.get('A7_method_a_latency_le_2_0_s') else 'FAILED'} |")
+    ma = report.get('benchmark_summary', {}).get('method_a', {})
+    lines.append(f"| **A7: Method A Latency** | <= 2.0 s per meas | mean {ma.get('mean_latency_seconds', 'N/A')} s (warm: {ma.get('warm_mean_latency_seconds', 'N/A')} s, cold: {ma.get('cold_latency_seconds', 'N/A')} s) | {'PASSED' if cr.get('A7_method_a_latency_le_2_0_s') else 'FAILED'} |")
 
     lines.extend([
         "",
-        "## Method Comparison (Method A vs. Method B)",
+        "## Method Comparison (Method A vs. Method B — Accepted Sequences)",
         "",
-        "| Metric | Method A (Multi-View Geometric) | Method B (Single-View Metrology) |",
+        "| Metric | Method A (Multi-View) | Method B (Single-View) |",
         "| :--- | :--- | :--- |",
-        f"| **Mean Absolute Error (MAE)** | {report.get('benchmark_summary', {}).get('method_a', {}).get('mean_mae_cm', 'N/A')} cm | {report.get('benchmark_summary', {}).get('method_b', {}).get('mean_mae_cm', 'N/A')} cm |",
-        f"| **Vol-Weight Within 15%** | {report.get('benchmark_summary', {}).get('method_a', {}).get('volumetric_weight_within_15pct_pct', 'N/A')}% | {report.get('benchmark_summary', {}).get('method_b', {}).get('volumetric_weight_within_15pct_pct', 'N/A')}% |",
-        f"| **Mean 3D IoU** | {report.get('benchmark_summary', {}).get('method_a', {}).get('mean_3d_iou', 'N/A')} | {report.get('benchmark_summary', {}).get('method_b', {}).get('mean_3d_iou', 'N/A')} |",
-        f"| **Mean Latency (CPU)** | {report.get('benchmark_summary', {}).get('method_a', {}).get('mean_latency_seconds', 'N/A')} s | {report.get('benchmark_summary', {}).get('method_b', {}).get('mean_latency_seconds', 'N/A')} s |",
+        f"| **Acceptance Rate** | {ma.get('acceptance_rate_pct', 'N/A')}% ({ma.get('accepted_sequences', 0)}/{ma.get('total_sequences', 0)}) | {mb.get('acceptance_rate_pct', 'N/A')}% ({mb.get('accepted_sequences', 0)}/{mb.get('total_sequences', 0)}) |",
+        f"| **Mean / Median MAE** | {ma.get('mean_mae_cm', 'N/A')} / {ma.get('median_mae_cm', 'N/A')} cm (std {ma.get('std_mae_cm', 'N/A')}) | {mb.get('mean_mae_cm', 'N/A')} / {mb.get('median_mae_cm', 'N/A')} cm (std {mb.get('std_mae_cm', 'N/A')}) |",
+        f"| **Vol-Weight Within 15%** | {ma.get('volumetric_weight_within_15pct_pct', 'N/A')}% | {mb.get('volumetric_weight_within_15pct_pct', 'N/A')}% |",
+        f"| **Mean 3D IoU** | {ma.get('mean_3d_iou', 'N/A')} | {mb.get('mean_3d_iou', 'N/A')} |",
+        f"| **Mean / Warm Latency (CPU)** | {ma.get('mean_latency_seconds', 'N/A')} / {ma.get('warm_mean_latency_seconds', 'N/A')} s | {mb.get('mean_latency_seconds', 'N/A')} / {mb.get('warm_mean_latency_seconds', 'N/A')} s |",
         "",
-        "### Key Failure Modes & Practical Insights",
-        "- **Printed Box Artwork**: High-contrast labels (e.g. cereal box logos, nutrition tables) create strong interior edges. Bilateral filtering and convex hull boundary analysis suppress interior false lines.",
-        "- **Thin Books**: Small absolute errors (e.g. 1.0 cm) on a 2.5 cm book yield ~40% relative error in volumetric weight; ground-plane metrology with vertical vanishing line calibration stabilizes thin package dimensioning.",
-        "- **AR Pose Drift**: Multi-view triangulation is sensitive to AR pose drift over long camera loops; picking keyframe pairs with 10–20 cm baseline minimizes accumulated drift.",
-        "- **Honest Frame Rejection**: Rejecting truncated and motion-blurred frames prevents spurious measurements and ensures courier intake compliance.",
+        "## Data-Driven Per-Category & Solver-Path Breakdown (Method A)",
+        "",
     ])
+    for cat, cs in ma.get("per_category", {}).items():
+        lines.append(f"- **`{cat}`**: {cs['accepted']}/{cs['total']} accepted | Mean MAE = {cs['mean_mae_cm']} cm | VW <= 15% = {cs['vw_within_15pct_pct']}% | Mean 3D IoU = {cs['mean_3d_iou']}")
+    lines.append(f"- **Solver paths executed (Method A):** {ma.get('solver_paths', {})}")
+    lines.append(f"- **Rejection reasons (Method A):** {ma.get('rejection_reasons', {})}")
+    lines.append(f"- **Solver paths executed (Method B):** {mb.get('solver_paths', {})}")
+    lines.append(f"- **Rejection reasons (Method B):** {mb.get('rejection_reasons', {})}")
 
     return "\n".join(lines)
 

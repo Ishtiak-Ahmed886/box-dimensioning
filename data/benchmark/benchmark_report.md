@@ -1,30 +1,34 @@
 # Box Dimensioning & Volumetric-Weight Billing: Benchmark Report
 
-**Generated:** 2026-11-23T04:47:44Z
+**Generated:** 2026-12-02T14:52:17Z
 
 ## Acceptance Criteria Compliance (A1 - A7)
 
 | Criterion | Target Requirement | Measured Result | Status |
 | :--- | :--- | :--- | :--- |
 | **A1: Calibration RMS** | <= 0.60 px | 0.4087 px | PASSED |
-| **A2: Method A MAE** | <= 2.0 cm per dim | 0.646 cm | PASSED |
-| **A3: Vol-Weight Accuracy** | >= 75% within +-15% | 82.0% | PASSED |
-| **A4: Method A 3D IoU** | Mean IoU >= 0.50 | 0.8851 | PASSED |
-| **A5: Method B Comparison** | Full comparative eval | MAE 29.237 cm, IoU 0.0513 | PASSED |
-| **A6: Quality Gate** | TPR >= 90%, FPR <= 10% | TPR: 100.0%, FPR: 0.0% | PASSED |
-| **A7: Method A Latency** | <= 2.0 s per meas | 0.0943 s | PASSED |
+| **A2: Method A MAE** | <= 2.0 cm per dim | 1.438 cm | PASSED |
+| **A3: Vol-Weight Accuracy** | >= 75% within +-15% | 30.0% | FAILED |
+| **A4: Method A 3D IoU** | Mean IoU >= 0.50 | 0.5643 | PASSED |
+| **A5: Method B Comparison** | Full comparative eval | MAE 15.608 cm, IoU 0.052 | EVALUATED |
+| **A6: Quality Gate** | TPR >= 90%, FPR <= 10% | TPR: 11.8%, FPR: 1.7% (199 frames) | FAILED |
+| **A7: Method A Latency** | <= 2.0 s per meas | mean 5.4115 s (warm: 4.1568 s, cold: 29.2514 s) | FAILED |
 
-## Method Comparison (Method A vs. Method B)
+## Method Comparison (Method A vs. Method B — Accepted Sequences)
 
-| Metric | Method A (Multi-View Geometric) | Method B (Single-View Metrology) |
+| Metric | Method A (Multi-View) | Method B (Single-View) |
 | :--- | :--- | :--- |
-| **Mean Absolute Error (MAE)** | 0.646 cm | 29.237 cm |
-| **Vol-Weight Within 15%** | 82.0% | 6.0% |
-| **Mean 3D IoU** | 0.8851 | 0.0513 |
-| **Mean Latency (CPU)** | 0.0943 s | 0.0228 s |
+| **Acceptance Rate** | 100.0% (20/20) | 55.0% (11/20) |
+| **Mean / Median MAE** | 1.438 / 1.055 cm (std 0.871) | 15.608 / 11.76 cm (std 15.695) |
+| **Vol-Weight Within 15%** | 30.0% | 0.0% |
+| **Mean 3D IoU** | 0.5643 | 0.052 |
+| **Mean / Warm Latency (CPU)** | 5.4115 / 4.1568 s | 0.5484 / 0.5441 s |
 
-### Key Failure Modes & Practical Insights
-- **Printed Box Artwork**: High-contrast labels (e.g. cereal box logos, nutrition tables) create strong interior edges. Bilateral filtering and convex hull boundary analysis suppress interior false lines.
-- **Thin Books**: Small absolute errors (e.g. 1.0 cm) on a 2.5 cm book yield ~40% relative error in volumetric weight; ground-plane metrology with vertical vanishing line calibration stabilizes thin package dimensioning.
-- **AR Pose Drift**: Multi-view triangulation is sensitive to AR pose drift over long camera loops; picking keyframe pairs with 10–20 cm baseline minimizes accumulated drift.
-- **Honest Frame Rejection**: Rejecting truncated and motion-blurred frames prevents spurious measurements and ensures courier intake compliance.
+## Data-Driven Per-Category & Solver-Path Breakdown (Method A)
+
+- **`book`**: 11/11 accepted | Mean MAE = 1.205 cm | VW <= 15% = 18.18% | Mean 3D IoU = 0.5462
+- **`cereal_box`**: 9/9 accepted | Mean MAE = 1.722 cm | VW <= 15% = 44.44% | Mean 3D IoU = 0.5865
+- **Solver paths executed (Method A):** {'2d_bbox_multiview': 20}
+- **Rejection reasons (Method A):** {}
+- **Solver paths executed (Method B):** {'singleview_ar_plane': 20}
+- **Rejection reasons (Method B):** {'INVALID_CUBOID_FIT': 7, 'BOX_TRUNCATED': 2}

@@ -99,11 +99,8 @@ class MethodBSingleView:
             if best_inliers >= 4:
                 return best_plane
 
-        # Default horizontal ARKit Y-up plane 0.4m below camera
-        cam_pos = np.linalg.inv(frame.view_matrix)[:3, 3]
-        up = np.array([0.0, 1.0, 0.0], dtype=np.float64)
-        d = -float(np.dot(up, cam_pos - up * 0.4))
-        return up, d
+        # Do NOT invent a 0.4 m camera-to-floor height when neither AR plane nor RANSAC plane exists
+        return None, None
 
     def raycast_to_plane(
         self,
@@ -193,9 +190,38 @@ class MethodBSingleView:
                 reprojected_wireframe_2d=None
             )
 
-        # Ground plane metrology using validated OpenGL rays
+        # Ground plane metrology using validated OpenGL rays (no invented 0.4m fallback)
         normal, d = self.estimate_ground_plane(frame)
         sparse_pts = frame.point_cloud if len(frame.point_cloud) > 0 else np.empty((0, 3))
+        if normal is None or d is None:
+            if ref_match is None and len(sparse_pts) < 6:
+                q_scale = QualityReport(
+                    status="REJECTED",
+                    reason_code=QualityReason.SCALE_UNAVAILABLE,
+                    blur_score=q_report.blur_score,
+                    is_blurry=q_report.is_blurry,
+                    is_truncated=q_report.is_truncated,
+                    details={"message": "No AR plane, sparse point-cloud plane, or fiducial scale anchor available."},
+                )
+                return MeasurementResult(
+                    status="REJECTED",
+                    method="METHOD_B_SINGLEVIEW",
+                    dimensions_cm={"length": 0.0, "width": 0.0, "height": 0.0},
+                    volumetric_weight_kg=0.0,
+                    measured_box_3d=None,
+                    quality_report=q_scale,
+                    latency_seconds=round(float(time.perf_counter() - t_start), 4),
+                    selected_frame_indices=[frame_idx],
+                    fit_residual=0.999,
+                    reprojected_frame_index=frame_idx,
+                    reprojected_wireframe_2d=None,
+                    solver_path="none_scale_unavailable",
+                )
+            normal = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+            d = 0.0
+            solver_path = "singleview_scale_anchor" if ref_match is not None else "singleview_sparse_points"
+        else:
+            solver_path = "singleview_ar_plane" if frame.planes else "singleview_ransac_plane"
 
         # Use bottom-region 2D points (contact with ground plane) instead of top corners
         pts_2d = np.asarray(corners, dtype=np.float64).reshape(-1, 2) if len(corners) > 0 else np.empty((0, 2))
@@ -340,4 +366,5 @@ class MethodBSingleView:
             fit_residual=round(fit_residual, 4),
             reprojected_frame_index=frame_idx,
             reprojected_wireframe_2d=reproj_wireframe,
+            solver_path=solver_path,
         )
