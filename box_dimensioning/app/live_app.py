@@ -928,8 +928,8 @@ with tab_calib:
         from box_dimensioning.calibration.camera_calibrator import CameraCalibrator
         cal = CameraCalibrator()
         c_res = cal.calibrate(calib_imgs)
-        cal.save_results(calib_json)
-        st.success(f"Calibrated {c_res['num_valid_images']} chessboard images — RMS Error: {c_res['rms_error']:.4f} px")
+        cal.save_calibration(calib_json)
+        st.success(f"Calibrated {c_res['valid_images_count']} chessboard images — RMS Error: {c_res['rms_reprojection_error_px']:.4f} px")
 
     if os.path.isfile(calib_json):
         with open(calib_json, "r") as f:
