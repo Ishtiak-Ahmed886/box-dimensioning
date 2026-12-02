@@ -733,13 +733,13 @@ with tab_live:
 
             scan_mode = st.radio(
                 "Capture Mode:",
-                ["🎥 Real-Time Video Stream (WebRTC)", "📷 Single Photo Snapshot"],
-                index=0 if webrtc_available else 1,
+                ["📷 Single Photo Snapshot (Recommended on Cloud)", "🎥 Real-Time Video Stream (WebRTC)"],
+                index=0,
                 horizontal=True,
             )
 
             st.info("💡 **Instructions:** Place or hold a cardboard box or parcel in clear view. "
-                     "The AI detects, tracks, and measures it in real-time.")
+                     "Use **Single Photo Snapshot** on Streamlit Cloud/mobile (reliable over HTTPS), or **WebRTC** when streaming locally.")
 
             ref_choice = st.selectbox(
                 "Scale Reference Anchor (Fiducial):",
@@ -749,7 +749,7 @@ with tab_live:
 
             if "Real-Time" in scan_mode and webrtc_available:
                 # --- WebRTC Real-Time Video Streaming ---
-                st.markdown("**📹 Live Camera Feed** — point your phone/laptop camera at any box:")
+                st.markdown("**📹 Live Camera Feed** — point your phone/laptop camera at any box (switch to *Single Photo Snapshot* above if your network blocks WebRTC):")
 
                 ctx = webrtc_streamer(
                     key="box-dimensioner-live",
@@ -759,7 +759,16 @@ with tab_live:
                         "video": {"facingMode": "environment", "width": {"ideal": 640}, "height": {"ideal": 480}},
                         "audio": False,
                     },
-                    rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
+                    rtc_configuration={
+                        "iceServers": [
+                            {"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"]},
+                            {
+                                "urls": ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443"],
+                                "username": "openrelayproject",
+                                "credential": "openrelayproject",
+                            },
+                        ]
+                    },
                     async_processing=True,
                 )
 
