@@ -14,5 +14,4 @@ plotly>=5.18
 # Testing
 pytest>=8.0
 
-# Optional (Streamlit Cloud extras)
-streamlit-webrtc>=0.47
+

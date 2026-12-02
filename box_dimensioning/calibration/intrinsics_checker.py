@@ -97,8 +97,8 @@ def check_objectron_intrinsics(
 
         result["mean_reprojection_error_px"] = mean_err
         result["max_reprojection_error_px"] = max_err
-        # Sanity check passes if mean error is within reasonable reprojection tolerance (< 15 px for full resolution)
-        result["sanity_check_passed"] = bool(mean_err < 15.0)
+        # Sanity check passes if mean error is within tight reprojection tolerance (< 5 px for full resolution)
+        result["sanity_check_passed"] = bool(mean_err < 5.0)
 
     # Visualize and save wireframe if image is provided
     if frame_image is not None and output_vis_path is not None:

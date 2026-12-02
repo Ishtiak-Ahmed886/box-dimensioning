@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-02T14:52:17Z",
+  "timestamp": "2026-12-02T15:13:45Z",
   "criteria_results": {
     "A1_calibration_rms": {
       "rms_error_px": 0.4087,
@@ -8,16 +8,16 @@
       "calibration_images_used": 13
     },
     "A6_quality_gate": {
-      "true_positives": 2,
+      "true_positives": 4,
       "false_positives": 3,
       "true_negatives": 179,
-      "false_negatives": 15,
+      "false_negatives": 13,
       "total_truncated_frames": 17,
       "total_visible_frames": 182,
-      "truncation_rejection_rate_tpr": 0.1176,
+      "truncation_rejection_rate_tpr": 0.2353,
       "false_rejection_rate_fpr": 0.0165,
-      "precision": 0.4,
-      "accuracy": 0.9095,
+      "precision": 0.5714,
+      "accuracy": 0.9196,
       "meets_A6_rejection_criteria": false
     },
     "A2_method_a_mae_le_2_0_cm": true,
@@ -38,11 +38,11 @@
       "volumetric_weight_within_15pct_pct": 30.0,
       "mean_3d_iou": 0.5643,
       "median_3d_iou": 0.5449,
-      "mean_latency_seconds": 5.4115,
-      "warm_mean_latency_seconds": 4.1568,
-      "cold_latency_seconds": 29.2514,
-      "p95_latency_seconds": 6.4623,
-      "max_latency_seconds": 29.2514,
+      "mean_latency_seconds": 6.3867,
+      "warm_mean_latency_seconds": 4.9321,
+      "cold_latency_seconds": 34.025,
+      "p95_latency_seconds": 7.9861,
+      "max_latency_seconds": 34.025,
       "rejection_reasons": {},
       "solver_paths": {
         "2d_bbox_multiview": 20
@@ -76,14 +76,14 @@
       "volumetric_weight_within_15pct_pct": 0.0,
       "mean_3d_iou": 0.052,
       "median_3d_iou": 0.0006,
-      "mean_latency_seconds": 0.5484,
-      "warm_mean_latency_seconds": 0.5441,
-      "cold_latency_seconds": 0.6305,
-      "p95_latency_seconds": 0.7005,
-      "max_latency_seconds": 0.7663,
+      "mean_latency_seconds": 0.6195,
+      "warm_mean_latency_seconds": 0.6156,
+      "cold_latency_seconds": 0.6936,
+      "p95_latency_seconds": 0.9607,
+      "max_latency_seconds": 1.1063,
       "rejection_reasons": {
-        "INVALID_CUBOID_FIT": 7,
-        "BOX_TRUNCATED": 2
+        "INVALID_CUBOID_FIT": 6,
+        "BOX_TRUNCATED": 3
       },
       "solver_paths": {
         "singleview_ar_plane": 20

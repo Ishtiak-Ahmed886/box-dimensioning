@@ -18,9 +18,9 @@ os.environ["YOLO_CONFIG_DIR"] = os.path.abspath(".ultralytics")
 def train_box_pose(
     data_yaml: str = "data/dataset_box_pose/data.yaml",
     model_name: str = "yolov8n-pose.pt",
-    epochs: int = 5,
-    imgsz: int = 256,
-    batch: int = 32,
+    epochs: int = 50,
+    imgsz: int = 640,
+    batch: int = 16,
     output_dir: str = "models"
 ) -> str:
     """Trains custom YOLOv8-pose model for 8 box corners and exports weights."""
@@ -35,6 +35,8 @@ def train_box_pose(
         imgsz=imgsz,
         batch=batch,
         workers=0,  # 0 avoids Windows multiprocessing overhead/pickling issues
+        fliplr=0.0,  # Preserve 8-corner semantic vertex ordering
+        flipud=0.0,
         project="runs/pose",
         name="box_corner_train",
         exist_ok=True,

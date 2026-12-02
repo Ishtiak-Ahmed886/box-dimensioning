@@ -27,7 +27,8 @@ from box_dimensioning.pipeline.camera_box_tracker import CameraBoxTracker, Track
 class TestIntegrationPipeline:
 
     @pytest.fixture(scope="class")
-    def detector(self):
+    @classmethod
+    def detector(cls):
         return DeepBoxDetector()
 
     def test_model_loading_and_8_keypoint_prediction(self, detector):

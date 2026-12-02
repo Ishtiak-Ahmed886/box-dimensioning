@@ -102,6 +102,8 @@ class QualityGate:
         if corners_2d is None or len(corners_2d) == 0:
             return True
         m = self.truncation_margin_px if margin is None else margin
+        if margin is None:
+            m = max(float(m), 0.015 * min(image_width, image_height))
         pts = np.asarray(corners_2d, dtype=np.float64).reshape(-1, 2)
 
         x_min, y_min = np.min(pts, axis=0)

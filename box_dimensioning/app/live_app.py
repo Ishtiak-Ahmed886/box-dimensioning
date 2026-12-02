@@ -68,7 +68,7 @@ method_choice = st.sidebar.radio(
 )
 method_code = "METHOD_A_MULTIVIEW" if "Multi-View" in method_choice else "METHOD_B_SINGLEVIEW"
 
-blur_thresh = st.sidebar.slider("Blur Threshold (Variance of Laplacian):", 20.0, 150.0, 40.0)
+blur_thresh = st.sidebar.slider("Blur Threshold (Variance of Laplacian):", 1.0, 100.0, 8.0)
 trunc_margin = st.sidebar.slider("Truncation Margin (px):", 0.0, 30.0, 8.0)
 min_baseline = st.sidebar.slider("Min Camera Baseline (cm):", 2.0, 20.0, 5.0) / 100.0
 
@@ -694,13 +694,14 @@ with tab_live:
         cam_c1, cam_c2 = st.columns([1, 2])
         with cam_c1:
             st.markdown("### ⚙️ Camera & Tracker Controls")
+            _has_local_cam = sys.platform.startswith("win") or sys.platform.startswith("darwin") or os.path.exists("/dev/video0")
+            cam_options = ["📸 Browser / Phone Camera (Cloud & Mobile)"]
+            if _has_local_cam:
+                cam_options.append("💻 Physical OpenCV Webcam (Local Desktop Device 0)")
+            cam_options.append("🤖 Simulated Test Video Stream")
             cam_mode = st.radio(
                 "Camera Source:",
-                [
-                    "📸 Browser / Phone Camera (Cloud & Mobile)",
-                    "💻 Physical OpenCV Webcam (Local Desktop Device 0)",
-                    "🤖 Simulated Test Video Stream"
-                ],
+                cam_options,
                 index=0
             )
             cam_dist = st.slider("Target Distance (cm):", 30.0, 150.0, 60.0, 5.0)
