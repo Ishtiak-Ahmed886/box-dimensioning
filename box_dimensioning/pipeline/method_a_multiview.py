@@ -50,7 +50,7 @@ class MethodAMultiView:
         target_baseline_meters: float = 0.15, # 15 cm target baseline for stable triangulation
         quality_gate: Optional[QualityGate] = None,
         detector: Optional[Any] = None,
-        num_views: int = 8,
+        num_views: int = 10,
     ):
         self.min_baseline_meters = min_baseline_meters
         self.target_baseline_meters = target_baseline_meters
@@ -58,6 +58,12 @@ class MethodAMultiView:
         self.detector = detector or DeepBoxDetector()
         self.segmenter = self.detector  # polymorphic alias for detector
         self.num_views = max(2, int(num_views))
+        # Preload learned detector weights once at initialization instead of first measure() call
+        if getattr(self.detector, "use_deep", False):
+            if hasattr(self.detector, "_load_custom_pose"):
+                self.detector._load_custom_pose()
+            if hasattr(self.detector, "_load_custom_yolo"):
+                self.detector._load_custom_yolo()
 
     @staticmethod
     def _load_frames_single_pass(
@@ -97,23 +103,16 @@ class MethodAMultiView:
                     remaining = sorted(set(i for i in indices if i not in out))
                     if remaining:
                         max_target = remaining[-1]
-                        if max_target <= 180:
-                            target_set = set(remaining)
-                            cur_f = 0
-                            while cur_f <= max_target:
-                                if not cap.grab():
-                                    break
-                                if cur_f in target_set:
-                                    ret, f_img = cap.retrieve()
-                                    if ret and f_img is not None:
-                                        out[cur_f] = f_img
-                                cur_f += 1
-                        else:
-                            for idx in remaining:
-                                cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
-                                ret, f_img = cap.read()
+                        target_set = set(remaining)
+                        cur_f = 0
+                        while cur_f <= max_target:
+                            if not cap.grab():
+                                break
+                            if cur_f in target_set:
+                                ret, f_img = cap.retrieve()
                                 if ret and f_img is not None:
-                                    out[idx] = f_img
+                                    out[cur_f] = f_img
+                            cur_f += 1
                     cap.release()
             except Exception:
                 pass
@@ -554,54 +553,188 @@ class MethodAMultiView:
         else:
             initial_gate = q_frame1 if not q_frame1.is_blurry else q_frame2
 
-        # Collect ground plane normal if present in AR metadata
+        # Collect gravity-aligned ground normal only when truly horizontal (ignore wall planes)
         gp_normal = None
-        if frame1.planes:
-            gp_normal = frame1.planes[0].normal
+        for p in getattr(frame1, "planes", []):
+            if abs(float(p.normal[1])) > 0.88:
+                gp_normal = p.normal
+                break
 
-        # Step 4: Multi-View 2D-BBox -> 3D Rigid Cuboid Fitting (primary when >=4 views available)
+        # Step 4: Unsupported-class safety gate + Priority 1 direct 8-corner pose solving + Priority 2 2D-bbox multiview
+        learned_classes = [
+            str(det_d.get("class_name", "")).lower()
+            for det_d in det_cache.values()
+            if isinstance(det_d, dict) and str(det_d.get("method", "")) == "custom_trained_yolo_corner_pose"
+        ]
+        det_class_name = None
+        if isinstance(res_c1, dict) and res_c1.get("class_name"):
+            det_class_name = str(res_c1.get("class_name"))
+        elif isinstance(res_c2, dict) and res_c2.get("class_name"):
+            det_class_name = str(res_c2.get("class_name"))
+
+        n_other = sum(1 for c in learned_classes if c == "other_object")
+        if det_class_name == "other_object" or (learned_classes and n_other >= max(2, (len(learned_classes) + 1) // 2)):
+            rej_report = QualityReport(
+                status="REJECTED",
+                reason_code=QualityReason.UNSUPPORTED_OBJECT,
+                blur_score=initial_gate.blur_score,
+                is_blurry=initial_gate.is_blurry,
+                is_truncated=False,
+                baseline_meters=baseline_m,
+                is_baseline_sufficient=(baseline_m >= self.quality_gate.min_baseline_meters),
+                fit_residual=None,
+                is_residual_acceptable=False,
+                details={"class_name": det_class_name or "other_object"},
+            )
+            return MeasurementResult(
+                status="REJECTED",
+                method="METHOD_A_MULTIVIEW",
+                dimensions_cm={"length": 0.0, "width": 0.0, "height": 0.0},
+                volumetric_weight_kg=0.0,
+                measured_box_3d=None,
+                quality_report=rej_report,
+                latency_seconds=round(float(time.perf_counter() - t_start), 4),
+                selected_frame_indices=[idx1, idx2],
+                fit_residual=0.0,
+                reprojected_frame_index=idx1,
+                reprojected_wireframe_2d=None,
+                solver_path="unsupported_object_rejected",
+            )
+
         fitted_box = None
         fit_residual = 0.05
         solver_path = "sift_dlt_triangulation"
+        is_multiclass_target = str(det_class_name or "").lower() in ("book", "cereal_box")
+        direct_pose_rejected_reason: Optional[str] = None
+        direct_pose_details: Dict[str, Any] = {}
         if n_total >= 4 and hasattr(self.detector, "detect"):
-            cached_bboxes: Dict[int, Tuple[int, int, int, int]] = {
-                k: v.get("bounding_box", (0, 0, 0, 0)) for k, v in det_cache.items() if isinstance(v, dict)
-            }
-
-            mv_bboxes, mv_ps, mv_vs, mv_ws, mv_hs = [], [], [], [], []
-            mv_all_bboxes, mv_all_ps, mv_all_vs, mv_all_ws, mv_all_hs = [], [], [], [], []
+            mv_pose_8_nt, mv_pose_nt, mv_pose_all, mv_fallback = [], [], [], []
             for s_idx in sample_idxs:
-                bx, by, bw, bh = cached_bboxes.get(s_idx, (0, 0, 0, 0))
-                if bw > 15 and bh > 15:
-                    s_fg = sequence.get_frame(s_idx)
-                    box_xyxy = (float(bx), float(by), float(bx + bw), float(by + bh))
-                    mv_all_bboxes.append(box_xyxy)
-                    mv_all_ps.append(s_fg.projection_matrix)
-                    mv_all_vs.append(s_fg.view_matrix)
-                    mv_all_ws.append(s_fg.image_width)
-                    mv_all_hs.append(s_fg.image_height)
-                    # Prefer non-truncated views (margin >= 4 px from image edges)
-                    if (
-                        box_xyxy[0] > 4.0 and box_xyxy[1] > 4.0
-                        and box_xyxy[2] < (s_fg.image_width - 4.0)
-                        and box_xyxy[3] < (s_fg.image_height - 4.0)
-                    ):
-                        mv_bboxes.append(box_xyxy)
-                        mv_ps.append(s_fg.projection_matrix)
-                        mv_vs.append(s_fg.view_matrix)
-                        mv_ws.append(s_fg.image_width)
-                        mv_hs.append(s_fg.image_height)
+                det_d = det_cache.get(s_idx)
+                if not isinstance(det_d, dict):
+                    continue
+                if str(det_d.get("class_name", "")).lower() == "other_object":
+                    continue
+                bx, by, bw, bh = det_d.get("bounding_box", (0, 0, 0, 0))
+                s_fg = sequence.get_frame(s_idx)
+                if bw <= 15 or bh <= 15 or (bw * bh) > 0.80 * float(s_fg.image_width * s_fg.image_height):
+                    continue
+                box_xyxy = (float(bx), float(by), float(bx + bw), float(by + bh))
+                entry = (box_xyxy, s_fg.projection_matrix, s_fg.view_matrix, s_fg.image_width, s_fg.image_height)
+                conf_v = float(det_d.get("confidence", 0.0))
+                method_v = str(det_d.get("method", ""))
+                is_nt = (
+                    box_xyxy[0] > 6.0 and box_xyxy[1] > 6.0
+                    and box_xyxy[2] < (s_fg.image_width - 6.0)
+                    and box_xyxy[3] < (s_fg.image_height - 6.0)
+                )
+                if method_v == "custom_trained_yolo_corner_pose" and conf_v >= 0.45:
+                    mv_pose_all.append(entry)
+                    if is_nt:
+                        mv_pose_nt.append(entry)
+                        kpts_8 = det_d.get("pose_keypoints_xy")
+                        kpt_c = det_d.get("keypoint_confs")
+                        if det_d.get("pose_keypoints_valid") and kpts_8 is not None and len(kpts_8) == 8:
+                            mv_pose_8_nt.append((
+                                np.asarray(kpts_8, dtype=np.float64),
+                                np.asarray(kpt_c, dtype=np.float64) if kpt_c is not None else np.ones(8),
+                                *entry,
+                            ))
+                elif is_nt:
+                    mv_fallback.append(entry)
 
-            if len(mv_bboxes) < 4:
-                mv_bboxes, mv_ps, mv_vs, mv_ws, mv_hs = (
-                    mv_all_bboxes, mv_all_ps, mv_all_vs, mv_all_ws, mv_all_hs
+            # Priority 1: Direct 8-corner pose triangulation + 2D corner bundle adjustment (only when geometry & reprojection validate!)
+            if len(mv_pose_8_nt) >= 4:
+                try:
+                    from box_dimensioning.pipeline.multiview_bbox_solver import solve_multiview_cuboid_from_pose_corners
+                    pose_box, corner_err_px, mean_iou2d = solve_multiview_cuboid_from_pose_corners(
+                        [e[0] for e in mv_pose_8_nt],
+                        [e[1] for e in mv_pose_8_nt],
+                        [e[2] for e in mv_pose_8_nt],
+                        [e[3] for e in mv_pose_8_nt],
+                        [e[4] for e in mv_pose_8_nt],
+                        [e[5] for e in mv_pose_8_nt],
+                        [e[6] for e in mv_pose_8_nt],
+                    )
+                    max_img_dim = float(max(max(e[5], e[6]) for e in mv_pose_8_nt))
+                    pl, pw, ph = pose_box.dimensions_cm
+                    direct_pose_details = {
+                        "corner_err_px": round(float(corner_err_px), 3),
+                        "mean_iou2d": round(float(mean_iou2d), 4),
+                        "views_used": len(mv_pose_8_nt),
+                    }
+                    if (
+                        corner_err_px <= 0.012 * max_img_dim
+                        and mean_iou2d >= 0.78
+                        and min(pl, pw, ph) >= 0.8
+                        and max(pl, pw, ph) <= 115.0
+                    ):
+                        fitted_box = pose_box
+                        fit_residual = max(0.0, (corner_err_px / max_img_dim) * 0.5)
+                        solver_path = "direct_8_corner_pose_multiview"
+                    elif is_multiclass_target and (
+                        corner_err_px > 0.025 * max_img_dim
+                        or mean_iou2d < 0.65
+                        or min(pl, pw, ph) < 0.8
+                        or max(pl, pw, ph) > 115.0
+                    ):
+                        # Reject severely inconsistent 8-corner multiclass predictions instead of silently masking behind 2D bboxes
+                        direct_pose_rejected_reason = QualityReason.INCONSISTENT_CORNERS
+                except Exception:
+                    fitted_box = None
+                    if is_multiclass_target and len(mv_pose_8_nt) >= 4:
+                        direct_pose_rejected_reason = QualityReason.INCONSISTENT_CORNERS
+            elif is_multiclass_target and len(mv_pose_nt) >= 6 and len(mv_pose_8_nt) < 2:
+                direct_pose_rejected_reason = QualityReason.LOW_KEYPOINT_CONFIDENCE
+
+            if direct_pose_rejected_reason is not None:
+                rej_report = QualityReport(
+                    status="REJECTED",
+                    reason_code=direct_pose_rejected_reason,
+                    blur_score=initial_gate.blur_score,
+                    is_blurry=initial_gate.is_blurry,
+                    is_truncated=initial_gate.is_truncated,
+                    baseline_meters=baseline_m,
+                    is_baseline_sufficient=(baseline_m >= self.quality_gate.min_baseline_meters),
+                    fit_residual=None,
+                    is_residual_acceptable=False,
+                    details=direct_pose_details,
+                )
+                return MeasurementResult(
+                    status="REJECTED",
+                    method="METHOD_A_MULTIVIEW",
+                    dimensions_cm={"length": 0.0, "width": 0.0, "height": 0.0},
+                    volumetric_weight_kg=0.0,
+                    measured_box_3d=None,
+                    quality_report=rej_report,
+                    latency_seconds=round(float(time.perf_counter() - t_start), 4),
+                    selected_frame_indices=[idx1, idx2],
+                    fit_residual=0.0,
+                    reprojected_frame_index=idx1,
+                    reprojected_wireframe_2d=None,
+                    solver_path="direct_8_corner_pose_rejected",
                 )
 
-            if len(mv_bboxes) >= 4:
+            selected = (
+                mv_pose_nt if len(mv_pose_nt) >= 4
+                else (
+                    [] if is_multiclass_target
+                    else (mv_pose_all if len(mv_pose_all) >= 4 else mv_fallback)
+                )
+            )
+            if fitted_box is None and len(selected) >= 4:
                 try:
                     from box_dimensioning.pipeline.multiview_bbox_solver import solve_multiview_cuboid_from_bboxes
+                    step_f = max(1, n_total // 20)
+                    sampled_frames = sequence.frames[::step_f]
                     fitted_box, mean_iou2d = solve_multiview_cuboid_from_bboxes(
-                        mv_bboxes, mv_ps, mv_vs, mv_ws, mv_hs, ground_normal=gp_normal
+                        [e[0] for e in selected],
+                        [e[1] for e in selected],
+                        [e[2] for e in selected],
+                        [e[3] for e in selected],
+                        [e[4] for e in selected],
+                        ground_normal=gp_normal,
+                        sampled_frames=sampled_frames,
                     )
                     fit_residual = max(0.0, (1.0 - mean_iou2d) * 0.15)
                     solver_path = "2d_bbox_multiview"
@@ -644,6 +777,7 @@ class MethodAMultiView:
             fit_residual=fit_residual,
             detector_method=det_method,
             dimensions_cm=dims_dict,
+            class_name=det_class_name,
         )
 
         lat_sec = float(time.perf_counter() - t_start)

@@ -50,6 +50,13 @@ def compute_volumetric_weight(length_cm: float, width_cm: float, height_cm: floa
     return (length_cm * width_cm * height_cm) / divisor
 
 
+def compute_billable_weight(volumetric_weight_kg: float, actual_weight_kg: Optional[float] = None) -> Optional[float]:
+    """Returns max(actual, volumetric) only when actual weight (> 0 kg) is supplied; otherwise None (unknown)."""
+    if actual_weight_kg is None or float(actual_weight_kg) <= 0.0:
+        return None
+    return float(max(float(actual_weight_kg), float(volumetric_weight_kg)))
+
+
 class Box:
     """General 3D Oriented Bounding Box compatible with Objectron."""
 

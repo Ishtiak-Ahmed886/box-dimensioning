@@ -27,3 +27,13 @@ camera_live_evidence/
 *.mp4
 *.MOV
 *.mov
+data/dataset_box_pose_mc/
+data/benchmark_*/
+outputs/
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+

@@ -172,24 +172,41 @@ class DeepBoxDetector:
                         confs = res.boxes.conf.cpu().numpy()
                         best_idx = int(np.argmax(confs))
                         best_conf = float(confs[best_idx])
+                        cls_id = int(res.boxes.cls[best_idx].item()) if res.boxes.cls is not None else 0
+                        names_map = getattr(self._custom_pose, "names", {}) or {}
+                        cls_name = str(names_map.get(cls_id, "box"))
                         x1, y1, x2, y2 = [int(v) for v in res.boxes.xyxy[best_idx].cpu().numpy().tolist()]
                         bbox = (x1, y1, max(0, x2 - x1), max(0, y2 - y1))
-                        corners_8 = None
-                        if res.keypoints is not None and len(res.keypoints.xy) > best_idx:
-                            kpts = res.keypoints.xy[best_idx].cpu().numpy()
+                        raw_kpts = None
+                        kpt_confs = np.zeros(8, dtype=np.float32)
+                        pose_valid = False
+                        corners_2d = None
+                        if cls_name == "other_object":
+                            corners_2d = np.empty((0, 2), dtype=np.float32)
+                            raw_kpts = np.empty((0, 2), dtype=np.float32)
+                        elif res.keypoints is not None and len(res.keypoints.xy) > best_idx:
+                            kpts = res.keypoints.xy[best_idx].cpu().numpy().astype(np.float32)
+                            if res.keypoints.conf is not None and len(res.keypoints.conf) > best_idx:
+                                kpt_confs = res.keypoints.conf[best_idx].cpu().numpy().astype(np.float32)
+                            else:
+                                kpt_confs = np.ones(len(kpts), dtype=np.float32)
+                            pose_valid = self._validate_pose_keypoints(kpts, kpt_confs, (x1, y1, x2, y2))
                             if len(kpts) == 8:
-                                corners_8 = self._refine_corners_in_roi(
-                                    img, (x1, y1, x2, y2), kpts.astype(np.float32)
-                                )
-                        if corners_8 is None:
-                            corners_8 = self._bbox_to_corners(x1, y1, x2, y2)
+                                raw_kpts = kpts
+                                corners_2d = self._refine_corners_in_roi(img, (x1, y1, x2, y2), kpts)
+                        if corners_2d is None:
+                            corners_2d = self._bbox_to_corners(x1, y1, x2, y2)
                         outs.append({
-                            "corners_2d": corners_8,
-                            "corners_8_2d": corners_8,
+                            "corners_2d": corners_2d,
+                            "corners_8_2d": raw_kpts if pose_valid else corners_2d,
+                            "pose_keypoints_xy": raw_kpts,
+                            "keypoint_confs": kpt_confs,
+                            "pose_keypoints_valid": pose_valid,
                             "bounding_rect": bbox,
                             "bounding_box": bbox,
                             "confidence": best_conf,
-                            "class_id": 0,
+                            "class_id": cls_id,
+                            "class_name": cls_name,
                             "method": "custom_trained_yolo_corner_pose",
                         })
                     else:
@@ -207,28 +224,45 @@ class DeepBoxDetector:
                 confs = results[0].boxes.conf.cpu().numpy()
                 best_idx = int(np.argmax(confs))
                 best_conf = float(confs[best_idx])
+                cls_id = int(results[0].boxes.cls[best_idx].item()) if results[0].boxes.cls is not None else 0
+                names_map = getattr(self._custom_pose, "names", {}) or {}
+                cls_name = str(names_map.get(cls_id, "box"))
                 coords = [int(v) for v in results[0].boxes.xyxy[best_idx].cpu().numpy().tolist()]
                 x1, y1, x2, y2 = coords
                 bbox = (x1, y1, x2 - x1, y2 - y1)
 
-                corners_8 = None
-                if results[0].keypoints is not None and len(results[0].keypoints.xy) > best_idx:
-                    kpts = results[0].keypoints.xy[best_idx].cpu().numpy()
+                raw_kpts = None
+                kpt_confs = np.zeros(8, dtype=np.float32)
+                pose_valid = False
+                corners_2d = None
+                if cls_name == "other_object":
+                    corners_2d = np.empty((0, 2), dtype=np.float32)
+                    raw_kpts = np.empty((0, 2), dtype=np.float32)
+                elif results[0].keypoints is not None and len(results[0].keypoints.xy) > best_idx:
+                    kpts = results[0].keypoints.xy[best_idx].cpu().numpy().astype(np.float32)
+                    if results[0].keypoints.conf is not None and len(results[0].keypoints.conf) > best_idx:
+                        kpt_confs = results[0].keypoints.conf[best_idx].cpu().numpy().astype(np.float32)
+                    else:
+                        kpt_confs = np.ones(len(kpts), dtype=np.float32)
+                    pose_valid = self._validate_pose_keypoints(kpts, kpt_confs, (x1, y1, x2, y2))
                     if len(kpts) == 8:
-                        corners_8 = self._refine_corners_in_roi(
-                            image, (x1, y1, x2, y2), kpts.astype(np.float32)
-                        )
+                        raw_kpts = kpts
+                        corners_2d = self._refine_corners_in_roi(image, (x1, y1, x2, y2), kpts)
 
-                if corners_8 is None:
-                    corners_8 = self._extract_roi_corners(image, (x1, y1, x2, y2))
+                if corners_2d is None:
+                    corners_2d = self._extract_roi_corners(image, (x1, y1, x2, y2))
 
                 return {
-                    "corners_2d": corners_8,
-                    "corners_8_2d": corners_8,
+                    "corners_2d": corners_2d,
+                    "corners_8_2d": raw_kpts if pose_valid else corners_2d,
+                    "pose_keypoints_xy": raw_kpts,
+                    "keypoint_confs": kpt_confs,
+                    "pose_keypoints_valid": pose_valid,
                     "bounding_rect": bbox,
                     "bounding_box": bbox,
                     "confidence": best_conf,
-                    "class_id": 0,
+                    "class_id": cls_id,
+                    "class_name": cls_name,
                     "method": "custom_trained_yolo_corner_pose",
                     "mask": self._make_mask(image.shape[:2], x1, y1, x2, y2),
                 }
@@ -236,14 +270,44 @@ class DeepBoxDetector:
             print(f"[DeepBoxDetector] Custom YOLO pose prediction error: {e}")
         return None
 
+    @staticmethod
+    def _validate_pose_keypoints(
+        kpts: np.ndarray,
+        kpt_confs: np.ndarray,
+        xyxy: Tuple[int, int, int, int],
+    ) -> bool:
+        """Verifies 8 ordered pose keypoints are finite, confident, and non-collapsed inside ROI."""
+        if kpts is None or len(kpts) != 8 or kpts.shape[1] != 2:
+            return False
+        if not np.all(np.isfinite(kpts)):
+            return False
+        if kpt_confs is not None and len(kpt_confs) == 8:
+            if not np.all(np.isfinite(kpt_confs)) or int(np.sum(kpt_confs >= 0.45)) < 6:
+                return False
+        x1, y1, x2, y2 = [float(v) for v in xyxy]
+        bw, bh = max(1.0, x2 - x1), max(1.0, y2 - y1)
+        tol_x, tol_y = bw * 0.12, bh * 0.12
+        out_of_box = (
+            (kpts[:, 0] < x1 - tol_x) | (kpts[:, 0] > x2 + tol_x) |
+            (kpts[:, 1] < y1 - tol_y) | (kpts[:, 1] > y2 + tol_y)
+        )
+        if int(np.sum(out_of_box)) >= 2:
+            return False
+        kx_span = float(np.max(kpts[:, 0]) - np.min(kpts[:, 0]))
+        ky_span = float(np.max(kpts[:, 1]) - np.min(kpts[:, 1]))
+        return kx_span >= 0.30 * bw and ky_span >= 0.30 * bh
+
     def _load_custom_yolo(self) -> bool:
-        """Loads custom fine-tuned YOLO box detector if available."""
+        """Loads custom fine-tuned YOLO box detector if available (process-cached)."""
         if self._custom_yolo is not None:
+            return True
+        custom_weights = os.path.join(_MODELS_DIR, "custom_box_yolo.pt")
+        if custom_weights in _SHARED_YOLO_CACHE:
+            self._custom_yolo = _SHARED_YOLO_CACHE[custom_weights]
             return True
         if self._custom_yolo_tried:
             return False
         self._custom_yolo_tried = True
-        custom_weights = os.path.join(_MODELS_DIR, "custom_box_yolo.pt")
         if os.path.isfile(custom_weights):
             try:
                 # Direct Ultralytics config to workspace to avoid sandbox permission errors
@@ -252,7 +316,9 @@ class DeepBoxDetector:
                 os.environ["YOLO_CONFIG_DIR"] = cfg_dir
 
                 from ultralytics import YOLO
-                self._custom_yolo = YOLO(custom_weights)
+                model = YOLO(custom_weights)
+                _SHARED_YOLO_CACHE[custom_weights] = model
+                self._custom_yolo = model
                 print(f"[DeepBoxDetector] Loaded custom box YOLO detector from {custom_weights}")
                 return True
             except Exception as e:

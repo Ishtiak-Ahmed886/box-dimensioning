@@ -27,9 +27,10 @@ def run_benchmark(
     data_dir: str = "data/objectron",
     calibration_dir: str = "data/calibration",
     output_dir: str = "data/benchmark",
-    max_sequences: int = 50
+    max_sequences: int = 50,
+    split_file: Optional[str] = None,
 ) -> Dict:
-    """Runs complete benchmark evaluation on test split and calibration data."""
+    """Runs complete benchmark evaluation on untouched official test split and calibration data."""
     os.makedirs(output_dir, exist_ok=True)
     report = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -60,12 +61,17 @@ def run_benchmark(
         "calibration_images_used": len(chess_images),
     }
 
-    # 2. Find available Objectron test sequences using official test split if present
+    # 2. Find available Objectron test sequences using untouched official test split first
     test_split_ids = None
-    split_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "splits", "test.txt")
+    splits_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "splits")
+    if split_file is None:
+        untouched_candidate = os.path.join(splits_dir, "test_untouched_50.txt")
+        split_file = untouched_candidate if os.path.isfile(untouched_candidate) else os.path.join(splits_dir, "test.txt")
     if os.path.isfile(split_file):
         with open(split_file, "r", encoding="utf-8") as f:
             test_split_ids = {line.strip().replace("\\", "/") for line in f if line.strip()}
+    report["evaluation_split_file"] = os.path.relpath(split_file).replace("\\", "/") if os.path.isfile(split_file) else None
+    report["max_sequences"] = int(max_sequences)
 
     seq_dirs = []
     for root, dirs, files in os.walk(data_dir):
@@ -133,21 +139,22 @@ def run_benchmark(
             # Evaluate Quality Gate truncation rejection across up to 10 evenly-spaced frames per video (no GT fallback!)
             n_f = len(seq.frames)
             eval_idxs = np.linspace(0, n_f - 1, min(10, n_f), dtype=int).tolist()
-            for fi in eval_idxs:
-                fg = seq.get_frame(fi)
-                im = seq.get_image(fi)
-                if im is None:
-                    continue
-                gt_pts_2d = seq.ground_truth.box_3d.project_to_image(
-                    fg.projection_matrix, fg.view_matrix, fg.image_width, fg.image_height
-                )
-                is_trunc = quality_gate.is_gt_truncated(gt_pts_2d[1:9], fg.image_width, fg.image_height)
-                det_res = dimensioner.method_a.detector.detect(im)
-                eval_corners = det_res.get("corners_8_2d") if det_res.get("corners_8_2d") is not None else det_res.get("corners_2d", np.empty((0, 2)))
-                roi_fi = det_res.get("bounding_box") or det_res.get("bounding_rect")
-                q_rep = quality_gate.validate_frame(im, eval_corners, fg.image_width, fg.image_height, roi_bbox=roi_fi)
-                gt_truncations.append(is_trunc)
-                gate_rejections.append(q_rep.is_truncated)
+            eval_imgs = dimensioner.method_a._load_frames_single_pass(seq, eval_idxs)
+            batch_eval_idxs = [fi for fi in eval_idxs if fi in eval_imgs]
+            if batch_eval_idxs:
+                det_evals = dimensioner.method_a.detector.detect_batch([eval_imgs[fi] for fi in batch_eval_idxs])
+                for fi, det_res in zip(batch_eval_idxs, det_evals):
+                    fg = seq.get_frame(fi)
+                    im = eval_imgs[fi]
+                    gt_pts_2d = seq.ground_truth.box_3d.project_to_image(
+                        fg.projection_matrix, fg.view_matrix, fg.image_width, fg.image_height
+                    )
+                    is_trunc = quality_gate.is_gt_truncated(gt_pts_2d[1:9], fg.image_width, fg.image_height)
+                    eval_corners = det_res.get("corners_8_2d") if det_res.get("corners_8_2d") is not None else det_res.get("corners_2d", np.empty((0, 2)))
+                    roi_fi = det_res.get("bounding_box") or det_res.get("bounding_rect")
+                    q_rep = quality_gate.validate_frame(im, eval_corners, fg.image_width, fg.image_height, roi_bbox=roi_fi)
+                    gt_truncations.append(is_trunc)
+                    gate_rejections.append(q_rep.is_truncated)
 
             evaluated_sequences.append({
                 "sequence_id": seq_id,
@@ -165,6 +172,8 @@ def run_benchmark(
     summary = aggregator.summarize()
     report["benchmark_summary"] = summary
     report["evaluated_sequences"] = evaluated_sequences
+    report["videos_evaluated"] = len(evaluated_sequences)
+    report["total_frames_evaluated_a6"] = len(gt_truncations)
 
     # Evaluate Criterion A6: Quality Gate (no hardcoded fallback)
     if gt_truncations:
@@ -200,6 +209,7 @@ def generate_markdown_report(report: Dict) -> str:
         "# Box Dimensioning & Volumetric-Weight Billing: Benchmark Report",
         "",
         f"**Generated:** {report.get('timestamp')}",
+        f"**Evaluation Split:** `{report.get('evaluation_split_file')}` ({report.get('videos_evaluated', 0)} videos, {report.get('total_frames_evaluated_a6', 0)} A6 frames)",
         "",
         "## Acceptance Criteria Compliance (A1 - A7)",
         "",
@@ -265,5 +275,11 @@ def generate_markdown_report(report: Dict) -> str:
 
 
 if __name__ == "__main__":
-    report = run_benchmark()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--split", default=None)
+    ap.add_argument("--output-dir", default="data/benchmark")
+    ap.add_argument("--max-sequences", type=int, default=50)
+    args = ap.parse_args()
+    report = run_benchmark(output_dir=args.output_dir, max_sequences=args.max_sequences, split_file=args.split)
     print("Benchmark complete!")

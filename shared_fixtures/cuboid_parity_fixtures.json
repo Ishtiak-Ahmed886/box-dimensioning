@@ -1,0 +1,46 @@
+{
+  "description": "Shared Python-to-Kotlin geometry parity fixtures matching box_dimensioning/dataset/box_geometry.py",
+  "edges_0_indexed": [
+    [0, 4], [1, 5], [2, 6], [3, 7],
+    [0, 2], [4, 6], [1, 3], [5, 7],
+    [0, 1], [2, 3], [4, 5], [6, 7]
+  ],
+  "cases": [
+    {
+      "name": "standard_cereal_box_20x30x8_cm",
+      "vertices_m": [
+        [-0.10, -0.15, -0.04],
+        [-0.10, -0.15,  0.04],
+        [-0.10,  0.15, -0.04],
+        [-0.10,  0.15,  0.04],
+        [ 0.10, -0.15, -0.04],
+        [ 0.10, -0.15,  0.04],
+        [ 0.10,  0.15, -0.04],
+        [ 0.10,  0.15,  0.04]
+      ],
+      "expected_length_cm": 30.0,
+      "expected_width_cm": 20.0,
+      "expected_height_cm": 8.0,
+      "expected_volume_cm3": 4800.0,
+      "expected_volumetric_weight_kg": 0.96
+    },
+    {
+      "name": "hardcover_book_24x16x3_cm",
+      "vertices_m": [
+        [-0.12, -0.015, -0.08],
+        [-0.12, -0.015,  0.08],
+        [-0.12,  0.015, -0.08],
+        [-0.12,  0.015,  0.08],
+        [ 0.12, -0.015, -0.08],
+        [ 0.12, -0.015,  0.08],
+        [ 0.12,  0.015, -0.08],
+        [ 0.12,  0.015,  0.08]
+      ],
+      "expected_length_cm": 24.0,
+      "expected_width_cm": 16.0,
+      "expected_height_cm": 3.0,
+      "expected_volume_cm3": 1152.0,
+      "expected_volumetric_weight_kg": 0.2304
+    }
+  ]
+}

@@ -134,17 +134,27 @@ async def measure_box(
             use_deep_detector=True,
         )
 
+        dims = result.get("dimensions_cm", {}) or {}
+        length_cm = result.get("length_cm", dims.get("length"))
+        width_cm = result.get("width_cm", dims.get("width"))
+        height_cm = result.get("height_cm", dims.get("height"))
+        volume_cm3 = result.get("volume_cm3")
+        if volume_cm3 is None and all(v is not None for v in (length_cm, width_cm, height_cm)):
+            volume_cm3 = round(float(length_cm) * float(width_cm) * float(height_cm), 1)
+        selected_frames = result.get("selected_frames", [])
+        quality_flags = result.get("quality_flags", {}) or {}
+
         return JSONResponse({
-            "success": True,
-            "length_cm": result.get("length_cm"),
-            "width_cm": result.get("width_cm"),
-            "height_cm": result.get("height_cm"),
-            "volume_cm3": result.get("volume_cm3"),
+            "success": result.get("status", "ACCEPTED") == "ACCEPTED",
+            "length_cm": length_cm,
+            "width_cm": width_cm,
+            "height_cm": height_cm,
+            "volume_cm3": volume_cm3,
             "volumetric_weight_kg": result.get("volumetric_weight_kg"),
-            "confidence": result.get("confidence", 0),
+            "confidence": result.get("confidence", 0.0 if quality_flags.get("is_blurry") else 0.85),
             "method": result.get("method", "unknown"),
-            "scale_source": result.get("scale_source", "unknown"),
-            "frames_used": result.get("frames_used", 0),
+            "scale_source": (result.get("scale_anchor") or {}).get("reference_object", result.get("scale_source", "unknown")),
+            "frames_used": result.get("frames_used", len(selected_frames)),
             "wireframe_data": result.get("wireframe_data"),
         })
 

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-02T15:13:45Z",
+  "timestamp": "2026-12-03T03:28:51Z",
   "criteria_results": {
     "A1_calibration_rms": {
       "rms_error_px": 0.4087,
@@ -8,100 +8,132 @@
       "calibration_images_used": 13
     },
     "A6_quality_gate": {
-      "true_positives": 4,
-      "false_positives": 3,
-      "true_negatives": 179,
-      "false_negatives": 13,
-      "total_truncated_frames": 17,
-      "total_visible_frames": 182,
-      "truncation_rejection_rate_tpr": 0.2353,
-      "false_rejection_rate_fpr": 0.0165,
-      "precision": 0.5714,
-      "accuracy": 0.9196,
+      "true_positives": 47,
+      "false_positives": 31,
+      "true_negatives": 414,
+      "false_negatives": 8,
+      "total_truncated_frames": 55,
+      "total_visible_frames": 445,
+      "truncation_rejection_rate_tpr": 0.8545,
+      "false_rejection_rate_fpr": 0.0697,
+      "precision": 0.6026,
+      "accuracy": 0.922,
       "meets_A6_rejection_criteria": false
     },
     "A2_method_a_mae_le_2_0_cm": true,
     "A3_method_a_vol_weight_within_15pct_ge_75pct": false,
     "A4_method_a_mean_3d_iou_ge_0_50": true,
-    "A7_method_a_latency_le_2_0_s": false
+    "A7_method_a_latency_le_2_0_s": true
   },
+  "evaluation_split_file": "data/splits/test_untouched_50.txt",
+  "max_sequences": 50,
   "benchmark_summary": {
     "method_a": {
-      "total_sequences": 20,
-      "accepted_sequences": 20,
-      "acceptance_rate_pct": 100.0,
-      "mean_mae_cm": 1.438,
-      "median_mae_cm": 1.055,
-      "std_mae_cm": 0.871,
-      "max_mae_cm": 3.61,
-      "volumetric_weight_within_15pct_fraction": 0.3,
-      "volumetric_weight_within_15pct_pct": 30.0,
-      "mean_3d_iou": 0.5643,
-      "median_3d_iou": 0.5449,
-      "mean_latency_seconds": 6.3867,
-      "warm_mean_latency_seconds": 4.9321,
-      "cold_latency_seconds": 34.025,
-      "p95_latency_seconds": 7.9861,
-      "max_latency_seconds": 34.025,
-      "rejection_reasons": {},
+      "total_sequences": 49,
+      "accepted_sequences": 43,
+      "acceptance_rate_pct": 87.76,
+      "mean_mae_cm": 1.388,
+      "mae_ci95_cm": [
+        0.258,
+        2.518
+      ],
+      "median_mae_cm": 0.83,
+      "std_mae_cm": 3.737,
+      "max_mae_cm": 25.48,
+      "volumetric_weight_within_15pct_fraction": 0.4651,
+      "volumetric_weight_within_15pct_pct": 46.51,
+      "volumetric_weight_ci95_pct": [
+        31.4,
+        61.6
+      ],
+      "mean_3d_iou": 0.6465,
+      "iou_3d_ci95": [
+        0.5915,
+        0.7014
+      ],
+      "median_3d_iou": 0.7131,
+      "mean_latency_seconds": 1.5994,
+      "warm_mean_latency_seconds": 1.546,
+      "cold_latency_seconds": 4.1613,
+      "p95_latency_seconds": 2.0327,
+      "max_latency_seconds": 4.1613,
+      "rejection_reasons": {
+        "FRAME_TOO_BLURRY": 1,
+        "BOX_TRUNCATED": 5
+      },
       "solver_paths": {
-        "2d_bbox_multiview": 20
+        "2d_bbox_multiview": 49
       },
       "per_category": {
         "book": {
-          "total": 11,
-          "accepted": 11,
-          "mean_mae_cm": 1.205,
-          "vw_within_15pct_pct": 18.18,
-          "mean_3d_iou": 0.5462
+          "total": 24,
+          "accepted": 22,
+          "mean_mae_cm": 0.805,
+          "vw_within_15pct_pct": 40.91,
+          "mean_3d_iou": 0.6068
         },
         "cereal_box": {
-          "total": 9,
-          "accepted": 9,
-          "mean_mae_cm": 1.722,
-          "vw_within_15pct_pct": 44.44,
-          "mean_3d_iou": 0.5865
+          "total": 25,
+          "accepted": 21,
+          "mean_mae_cm": 2.0,
+          "vw_within_15pct_pct": 52.38,
+          "mean_3d_iou": 0.688
         }
       }
     },
     "method_b": {
-      "total_sequences": 20,
-      "accepted_sequences": 11,
-      "acceptance_rate_pct": 55.0,
-      "mean_mae_cm": 15.608,
-      "median_mae_cm": 11.76,
-      "std_mae_cm": 15.695,
-      "max_mae_cm": 57.92,
-      "volumetric_weight_within_15pct_fraction": 0.0,
-      "volumetric_weight_within_15pct_pct": 0.0,
-      "mean_3d_iou": 0.052,
-      "median_3d_iou": 0.0006,
-      "mean_latency_seconds": 0.6195,
-      "warm_mean_latency_seconds": 0.6156,
-      "cold_latency_seconds": 0.6936,
-      "p95_latency_seconds": 0.9607,
-      "max_latency_seconds": 1.1063,
+      "total_sequences": 49,
+      "accepted_sequences": 24,
+      "acceptance_rate_pct": 48.98,
+      "mean_mae_cm": 16.561,
+      "mae_ci95_cm": [
+        11.021,
+        22.101
+      ],
+      "median_mae_cm": 11.715,
+      "std_mae_cm": 13.556,
+      "max_mae_cm": 46.85,
+      "volumetric_weight_within_15pct_fraction": 0.0417,
+      "volumetric_weight_within_15pct_pct": 4.17,
+      "volumetric_weight_ci95_pct": [
+        -4.0,
+        12.3
+      ],
+      "mean_3d_iou": 0.0449,
+      "iou_3d_ci95": [
+        0.0169,
+        0.073
+      ],
+      "median_3d_iou": 0.0023,
+      "mean_latency_seconds": 0.19,
+      "warm_mean_latency_seconds": 0.1908,
+      "cold_latency_seconds": 0.1553,
+      "p95_latency_seconds": 0.2391,
+      "max_latency_seconds": 0.4409,
       "rejection_reasons": {
-        "INVALID_CUBOID_FIT": 6,
-        "BOX_TRUNCATED": 3
+        "INVALID_CUBOID_FIT": 12,
+        "FRAME_TOO_BLURRY": 1,
+        "BOX_TRUNCATED": 11,
+        "CORNER_DETECTION_FAILED": 1
       },
       "solver_paths": {
-        "singleview_ar_plane": 20
+        "singleview_ar_plane": 48,
+        "singleview_ransac_plane": 1
       },
       "per_category": {
         "book": {
-          "total": 11,
-          "accepted": 7,
-          "mean_mae_cm": 6.499,
-          "vw_within_15pct_pct": 0.0,
-          "mean_3d_iou": 0.0816
+          "total": 24,
+          "accepted": 12,
+          "mean_mae_cm": 11.53,
+          "vw_within_15pct_pct": 8.33,
+          "mean_3d_iou": 0.0462
         },
         "cereal_box": {
-          "total": 9,
-          "accepted": 4,
-          "mean_mae_cm": 31.55,
+          "total": 25,
+          "accepted": 12,
+          "mean_mae_cm": 21.592,
           "vw_within_15pct_pct": 0.0,
-          "mean_3d_iou": 0.0
+          "mean_3d_iou": 0.0437
         }
       }
     },
@@ -109,450 +141,1112 @@
       "A2_method_a_mae_le_2_0_cm": true,
       "A3_method_a_vol_weight_within_15pct_ge_75pct": false,
       "A4_method_a_mean_3d_iou_ge_0_50": true,
-      "A7_method_a_latency_le_2_0_s": false
+      "A7_method_a_latency_le_2_0_s": true
     },
     "all_criteria_met": false
   },
   "evaluated_sequences": [
     {
-      "sequence_id": "book/batch-10/44",
+      "sequence_id": "book/batch-12/11",
       "ground_truth_dimensions_cm": [
+        23.000000417232513,
         20.999999344348907,
-        14.000000059604645,
-        2.9999999329447746
+        5.000000074505806
       ],
       "method_a": {
-        "length": 19.72,
-        "width": 13.13,
-        "height": 3.56
+        "length": 23.25,
+        "width": 19.6,
+        "height": 6.06
       },
       "method_b": {
-        "length": 137.39,
-        "width": 102.86,
-        "height": 2.0
+        "length": 95.96,
+        "width": 50.33,
+        "height": 34.22
       },
       "method_a_mae_cm": 0.9,
-      "method_b_mae_cm": 68.75,
-      "method_a_iou_3d": 0.7106,
+      "method_b_mae_cm": 43.84,
+      "method_a_iou_3d": 0.6789,
       "method_b_iou_3d": 0.0
     },
     {
-      "sequence_id": "book/batch-11/2",
+      "sequence_id": "book/batch-16/48",
       "ground_truth_dimensions_cm": [
-        28.999999165534973,
-        25.0,
-        5.999999865889549
+        20.000000298023224,
+        12.999999523162842,
+        2.9999999329447746
       ],
       "method_a": {
-        "length": 29.4,
-        "width": 21.99,
-        "height": 9.18
+        "length": 19.02,
+        "width": 14.1,
+        "height": 3.52
       },
       "method_b": {
-        "length": 21.2,
-        "width": 17.22,
-        "height": 8.12
+        "length": 90.8,
+        "width": 59.03,
+        "height": 2.0
       },
-      "method_a_mae_cm": 2.2,
-      "method_b_mae_cm": 5.9,
-      "method_a_iou_3d": 0.5588,
-      "method_b_iou_3d": 0.1797
+      "method_a_mae_cm": 0.87,
+      "method_b_mae_cm": 39.28,
+      "method_a_iou_3d": 0.7131,
+      "method_b_iou_3d": 0.0068
     },
     {
-      "sequence_id": "book/batch-18/31",
+      "sequence_id": "book/batch-18/45",
       "ground_truth_dimensions_cm": [
-        20.999999344348907,
-        14.000000059604645,
+        28.00000011920929,
+        21.99999988079071,
+        3.999999910593033
+      ],
+      "method_a": {
+        "length": 32.26,
+        "width": 21.2,
+        "height": 11.62
+      },
+      "method_b": {
+        "length": 37.98,
+        "width": 13.07,
+        "height": 4.95
+      },
+      "method_a_mae_cm": 4.23,
+      "method_b_mae_cm": 6.62,
+      "method_a_iou_3d": 0.2173,
+      "method_b_iou_3d": 0.0143
+    },
+    {
+      "sequence_id": "book/batch-19/19",
+      "ground_truth_dimensions_cm": [
+        20.000000298023224,
+        15.000000596046448,
+        2.9999999329447746
+      ],
+      "method_a": {
+        "length": 19.76,
+        "width": 14.89,
+        "height": 4.36
+      },
+      "method_b": {
+        "length": 19.79,
+        "width": 15.75,
+        "height": 2.0
+      },
+      "method_a_mae_cm": 0.57,
+      "method_b_mae_cm": 0.65,
+      "method_a_iou_3d": 0.24,
+      "method_b_iou_3d": 0.0656
+    },
+    {
+      "sequence_id": "book/batch-19/20",
+      "ground_truth_dimensions_cm": [
+        21.99999988079071,
+        15.000000596046448,
         1.9999999552965164
       ],
       "method_a": {
-        "length": 20.5,
-        "width": 13.4,
-        "height": 1.28
+        "length": 20.73,
+        "width": 15.01,
+        "height": 3.23
       },
       "method_b": {
-        "length": 14.46,
-        "width": 14.31,
-        "height": 2.0
+        "length": 18.5,
+        "width": 14.78,
+        "height": 9.74
       },
-      "method_a_mae_cm": 0.61,
-      "method_b_mae_cm": 2.28,
-      "method_a_iou_3d": 0.3828,
-      "method_b_iou_3d": 0.046
+      "method_a_mae_cm": 0.84,
+      "method_b_mae_cm": 3.82,
+      "method_a_iou_3d": 0.4281,
+      "method_b_iou_3d": 0.1706
     },
     {
-      "sequence_id": "book/batch-19/40",
+      "sequence_id": "book/batch-20/24",
+      "ground_truth_dimensions_cm": [
+        23.999999463558197,
+        17.000000178813934,
+        2.9999999329447746
+      ],
+      "method_a": {
+        "length": 24.08,
+        "width": 16.34,
+        "height": 3.23
+      },
+      "method_b": {
+        "length": 10.03,
+        "width": 2.0,
+        "height": 1.5
+      },
+      "method_a_mae_cm": 0.32,
+      "method_b_mae_cm": 10.16,
+      "method_a_iou_3d": 0.5722,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-20/35",
+      "ground_truth_dimensions_cm": [
+        23.999999463558197,
+        15.000000596046448,
+        1.9999999552965164
+      ],
+      "method_a": {
+        "length": 23.9,
+        "width": 13.86,
+        "height": 4.02
+      },
+      "method_b": {
+        "length": 80.67,
+        "width": 5.75,
+        "height": 1.5
+      },
+      "method_a_mae_cm": 1.09,
+      "method_b_mae_cm": 22.14,
+      "method_a_iou_3d": 0.3754,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-20/46",
+      "ground_truth_dimensions_cm": [
+        25.999999046325684,
+        18.000000715255737,
+        3.999999910593033
+      ],
+      "method_a": {
+        "length": 23.62,
+        "width": 17.37,
+        "height": 2.8
+      },
+      "method_b": {
+        "length": 49.52,
+        "width": 43.32,
+        "height": 2.0
+      },
+      "method_a_mae_cm": 1.4,
+      "method_b_mae_cm": 16.95,
+      "method_a_iou_3d": 0.4246,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-22/27",
+      "ground_truth_dimensions_cm": [
+        19.64285671710968,
+        14.428570866584778,
+        2.9999999329447746
+      ],
+      "method_a": {
+        "length": 16.23,
+        "width": 11.83,
+        "height": 1.47
+      },
+      "method_b": {
+        "length": 53.34,
+        "width": 33.81,
+        "height": 2.0
+      },
+      "method_a_mae_cm": 2.51,
+      "method_b_mae_cm": 18.03,
+      "method_a_iou_3d": 0.1623,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-23/24",
+      "ground_truth_dimensions_cm": [
+        23.000000417232513,
+        15.999999642372131,
+        3.999999910593033
+      ],
+      "method_a": {
+        "length": 22.88,
+        "width": 15.73,
+        "height": 3.59
+      },
+      "method_b": {
+        "length": 217.26,
+        "width": 21.11,
+        "height": 1.5
+      },
+      "method_a_mae_cm": 0.27,
+      "method_b_mae_cm": 67.29,
+      "method_a_iou_3d": 0.7208,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-27/0",
+      "ground_truth_dimensions_cm": [
+        20.999999344348907,
+        14.000000059604645,
+        3.999999910593033
+      ],
+      "method_a": {
+        "length": 21.61,
+        "width": 14.57,
+        "height": 4.94
+      },
+      "method_b": {
+        "length": 43.37,
+        "width": 29.45,
+        "height": 2.0
+      },
+      "method_a_mae_cm": 0.71,
+      "method_b_mae_cm": 13.27,
+      "method_a_iou_3d": 0.7398,
+      "method_b_iou_3d": 0.031
+    },
+    {
+      "sequence_id": "book/batch-2/45",
+      "ground_truth_dimensions_cm": [
+        21.99999988079071,
+        15.000000596046448,
+        1.9999999552965164
+      ],
+      "method_a": {
+        "length": 23.17,
+        "width": 15.88,
+        "height": 3.84
+      },
+      "method_b": {
+        "length": 21.43,
+        "width": 2.0,
+        "height": 1.88
+      },
+      "method_a_mae_cm": 1.3,
+      "method_b_mae_cm": 4.56,
+      "method_a_iou_3d": 0.3461,
+      "method_b_iou_3d": 0.0407
+    },
+    {
+      "sequence_id": "book/batch-30/42",
+      "ground_truth_dimensions_cm": [
+        25.0,
+        20.76190412044525,
+        7.666666805744171
+      ],
+      "method_a": {
+        "length": 25.62,
+        "width": 19.82,
+        "height": 6.77
+      },
+      "method_b": {
+        "length": 18.75,
+        "width": 12.36,
+        "height": 11.99
+      },
+      "method_a_mae_cm": 0.82,
+      "method_b_mae_cm": 6.33,
+      "method_a_iou_3d": 0.726,
+      "method_b_iou_3d": 0.2983
+    },
+    {
+      "sequence_id": "book/batch-31/24",
+      "ground_truth_dimensions_cm": [
+        25.0,
+        17.000000178813934,
+        7.000000029802322
+      ],
+      "method_a": {
+        "length": 23.51,
+        "width": 16.62,
+        "height": 8.12
+      },
+      "method_b": {
+        "length": 66.33,
+        "width": 28.53,
+        "height": 12.28
+      },
+      "method_a_mae_cm": 1.0,
+      "method_b_mae_cm": 19.38,
+      "method_a_iou_3d": 0.7536,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-31/44",
+      "ground_truth_dimensions_cm": [
+        25.0,
+        17.714285850524902,
+        5.999999865889549
+      ],
+      "method_a": {
+        "length": 24.35,
+        "width": 18.05,
+        "height": 7.46
+      },
+      "method_b": {
+        "length": 10.89,
+        "width": 6.66,
+        "height": 6.32
+      },
+      "method_a_mae_cm": 0.82,
+      "method_b_mae_cm": 8.49,
+      "method_a_iou_3d": 0.7479,
+      "method_b_iou_3d": 0.0766
+    },
+    {
+      "sequence_id": "book/batch-31/8",
+      "ground_truth_dimensions_cm": [
+        14.809523522853851,
+        14.809523522853851,
+        -1.9999999552965164
+      ],
+      "method_a": {
+        "length": 14.15,
+        "width": 14.03,
+        "height": 2.16
+      },
+      "method_b": {
+        "length": 19.16,
+        "width": 17.32,
+        "height": 6.32
+      },
+      "method_a_mae_cm": null,
+      "method_b_mae_cm": null,
+      "method_a_iou_3d": null,
+      "method_b_iou_3d": null
+    },
+    {
+      "sequence_id": "book/batch-32/0",
+      "ground_truth_dimensions_cm": [
+        23.000000417232513,
+        17.000000178813934,
+        5.000000074505806
+      ],
+      "method_a": {
+        "length": 23.45,
+        "width": 15.75,
+        "height": 5.8
+      },
+      "method_b": {
+        "length": 22.0,
+        "width": 20.85,
+        "height": 15.37
+      },
+      "method_a_mae_cm": 0.83,
+      "method_b_mae_cm": 5.07,
+      "method_a_iou_3d": 0.7485,
+      "method_b_iou_3d": 0.1964
+    },
+    {
+      "sequence_id": "book/batch-33/38",
+      "ground_truth_dimensions_cm": [
+        23.130951821804047,
+        20.595237612724304,
+        7.71428570151329
+      ],
+      "method_a": {
+        "length": 22.71,
+        "width": 21.24,
+        "height": 6.99
+      },
+      "method_b": {
+        "length": 14.21,
+        "width": 13.04,
+        "height": 2.0
+      },
+      "method_a_mae_cm": 0.6,
+      "method_b_mae_cm": 7.4,
+      "method_a_iou_3d": 0.8371,
+      "method_b_iou_3d": 0.1008
+    },
+    {
+      "sequence_id": "book/batch-33/43",
+      "ground_truth_dimensions_cm": [
+        24.95238035917282,
+        18.47619116306305,
+        3.9523810148239136
+      ],
+      "method_a": {
+        "length": 24.28,
+        "width": 17.62,
+        "height": 5.0
+      },
+      "method_b": {
+        "length": 22.49,
+        "width": 2.0,
+        "height": 1.59
+      },
+      "method_a_mae_cm": 0.86,
+      "method_b_mae_cm": 7.1,
+      "method_a_iou_3d": 0.7103,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-34/44",
+      "ground_truth_dimensions_cm": [
+        21.714285016059875,
+        14.642857015132904,
+        2.857142873108387
+      ],
+      "method_a": {
+        "length": 21.78,
+        "width": 15.65,
+        "height": 3.71
+      },
+      "method_b": {
+        "length": 14.62,
+        "width": 13.0,
+        "height": 3.31
+      },
+      "method_a_mae_cm": 0.64,
+      "method_b_mae_cm": 3.06,
+      "method_a_iou_3d": 0.7096,
+      "method_b_iou_3d": 0.0928
+    },
+    {
+      "sequence_id": "book/batch-39/23",
+      "ground_truth_dimensions_cm": [
+        25.785714387893677,
+        21.50000035762787,
+        1.9999999552965164
+      ],
+      "method_a": {
+        "length": 25.66,
+        "width": 22.31,
+        "height": 2.92
+      },
+      "method_b": {
+        "length": 30.26,
+        "width": 10.68,
+        "height": 2.0
+      },
+      "method_a_mae_cm": 0.62,
+      "method_b_mae_cm": 5.1,
+      "method_a_iou_3d": 0.5775,
+      "method_b_iou_3d": 0.0089
+    },
+    {
+      "sequence_id": "book/batch-39/44",
       "ground_truth_dimensions_cm": [
         21.99999988079071,
         17.000000178813934,
         1.9999999552965164
       ],
       "method_a": {
-        "length": 23.05,
-        "width": 15.91,
-        "height": 1.2
+        "length": 21.84,
+        "width": 16.63,
+        "height": 1.75
       },
       "method_b": {
-        "length": 16.39,
-        "width": 2.19,
+        "length": 60.8,
+        "width": 39.82,
+        "height": 2.52
+      },
+      "method_a_mae_cm": 0.26,
+      "method_b_mae_cm": 20.71,
+      "method_a_iou_3d": 0.6696,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-47/35",
+      "ground_truth_dimensions_cm": [
+        18.99999976158142,
+        12.999999523162842,
+        2.9999999329447746
+      ],
+      "method_a": {
+        "length": 18.53,
+        "width": 13.39,
+        "height": 3.0
+      },
+      "method_b": {
+        "length": 13.54,
+        "width": 10.85,
+        "height": 8.22
+      },
+      "method_a_mae_cm": 0.29,
+      "method_b_mae_cm": 4.28,
+      "method_a_iou_3d": 0.8209,
+      "method_b_iou_3d": 0.0007
+    },
+    {
+      "sequence_id": "book/batch-49/7",
+      "ground_truth_dimensions_cm": [
+        19.57142800092697,
+        13.71428519487381,
+        2.428571507334709
+      ],
+      "method_a": {
+        "length": 21.43,
+        "width": 11.98,
+        "height": 1.92
+      },
+      "method_b": {
+        "length": 6.93,
+        "width": 2.0,
+        "height": 1.94
+      },
+      "method_a_mae_cm": 1.37,
+      "method_b_mae_cm": 8.28,
+      "method_a_iou_3d": 0.4651,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "book/batch-6/16",
+      "ground_truth_dimensions_cm": [
+        18.000000715255737,
+        11.999999731779099,
+        3.999999910593033
+      ],
+      "method_a": {
+        "length": 16.94,
+        "width": 11.41,
+        "height": 1.67
+      },
+      "method_b": {
+        "length": 31.7,
+        "width": 22.83,
+        "height": 2.33
+      },
+      "method_a_mae_cm": 1.33,
+      "method_b_mae_cm": 8.73,
+      "method_a_iou_3d": 0.3453,
+      "method_b_iou_3d": 0.2201
+    },
+    {
+      "sequence_id": "cereal_box/batch-10/38",
+      "ground_truth_dimensions_cm": [
+        25.999999046325684,
+        20.000000298023224,
+        5.999999865889549
+      ],
+      "method_a": {
+        "length": 26.15,
+        "width": 19.31,
+        "height": 4.56
+      },
+      "method_b": {
+        "length": 8.95,
+        "width": 3.95,
+        "height": 2.9
+      },
+      "method_a_mae_cm": 0.76,
+      "method_b_mae_cm": 12.07,
+      "method_a_iou_3d": 0.6744,
+      "method_b_iou_3d": 0.009
+    },
+    {
+      "sequence_id": "cereal_box/batch-10/44",
+      "ground_truth_dimensions_cm": [
+        27.000001072883606,
+        20.000000298023224,
+        5.999999865889549
+      ],
+      "method_a": {
+        "length": 24.5,
+        "width": 20.75,
+        "height": 7.66
+      },
+      "method_b": {
+        "length": 11.99,
+        "width": 5.3,
+        "height": 4.02
+      },
+      "method_a_mae_cm": 1.64,
+      "method_b_mae_cm": 10.56,
+      "method_a_iou_3d": 0.6258,
+      "method_b_iou_3d": 0.0373
+    },
+    {
+      "sequence_id": "cereal_box/batch-13/38",
+      "ground_truth_dimensions_cm": [
+        25.0,
+        20.000000298023224,
+        7.000000029802322
+      ],
+      "method_a": {
+        "length": 24.45,
+        "width": 20.01,
+        "height": 8.44
+      },
+      "method_b": {
+        "length": 81.68,
+        "width": 47.22,
+        "height": 23.6
+      },
+      "method_a_mae_cm": 0.67,
+      "method_b_mae_cm": 33.5,
+      "method_a_iou_3d": 0.7778,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "cereal_box/batch-13/42",
+      "ground_truth_dimensions_cm": [
+        31.00000023841858,
+        23.999999463558197,
+        10.999999940395355
+      ],
+      "method_a": {
+        "length": 29.03,
+        "width": 25.1,
+        "height": 11.46
+      },
+      "method_b": {
+        "length": 25.52,
+        "width": 22.95,
+        "height": 11.67
+      },
+      "method_a_mae_cm": 1.18,
+      "method_b_mae_cm": 2.4,
+      "method_a_iou_3d": 0.7709,
+      "method_b_iou_3d": 0.1159
+    },
+    {
+      "sequence_id": "cereal_box/batch-18/30",
+      "ground_truth_dimensions_cm": [
+        25.999999046325684,
+        18.99999976158142,
+        5.999999865889549
+      ],
+      "method_a": {
+        "length": 26.35,
+        "width": 20.62,
+        "height": 6.98
+      },
+      "method_b": {
+        "length": 27.67,
+        "width": 23.15,
         "height": 2.0
       },
       "method_a_mae_cm": 0.98,
-      "method_b_mae_cm": 6.81,
-      "method_a_iou_3d": 0.512,
-      "method_b_iou_3d": 0.0305
+      "method_b_mae_cm": 3.27,
+      "method_a_iou_3d": 0.5076,
+      "method_b_iou_3d": 0.0021
     },
     {
-      "sequence_id": "book/batch-29/42",
+      "sequence_id": "cereal_box/batch-18/4",
       "ground_truth_dimensions_cm": [
-        22.428570687770844,
-        16.107143461704254,
-        2.9999999329447746
+        23.000000417232513,
+        17.000000178813934,
+        5.999999865889549
       ],
       "method_a": {
-        "length": 22.05,
-        "width": 10.82,
-        "height": 2.7
+        "length": 22.52,
+        "width": 16.27,
+        "height": 9.68
       },
       "method_b": {
-        "length": 2.26,
-        "width": 2.0,
-        "height": 2.0
+        "length": 33.27,
+        "width": 31.43,
+        "height": 17.68
       },
-      "method_a_mae_cm": 1.99,
-      "method_b_mae_cm": 11.76,
-      "method_a_iou_3d": 0.3449,
-      "method_b_iou_3d": 0.002
+      "method_a_mae_cm": 1.63,
+      "method_b_mae_cm": 12.13,
+      "method_a_iou_3d": 0.5437,
+      "method_b_iou_3d": 0.024
     },
     {
-      "sequence_id": "book/batch-30/46",
+      "sequence_id": "cereal_box/batch-18/45",
       "ground_truth_dimensions_cm": [
-        20.83333283662796,
-        15.250000357627869,
-        3.4166667610406876
+        18.000000715255737,
+        14.000000059604645,
+        3.999999910593033
       ],
       "method_a": {
-        "length": 19.51,
-        "width": 15.12,
-        "height": 4.83
+        "length": 17.57,
+        "width": 13.42,
+        "height": 4.72
       },
       "method_b": {
-        "length": 16.74,
-        "width": 16.64,
-        "height": 2.23
+        "length": 8.94,
+        "width": 8.44,
+        "height": 5.86
       },
-      "method_a_mae_cm": 0.96,
-      "method_b_mae_cm": 2.22,
-      "method_a_iou_3d": 0.6669,
-      "method_b_iou_3d": 0.0006
+      "method_a_mae_cm": 0.58,
+      "method_b_mae_cm": 5.49,
+      "method_a_iou_3d": 0.7571,
+      "method_b_iou_3d": 0.1822
     },
     {
-      "sequence_id": "book/batch-36/45",
-      "ground_truth_dimensions_cm": [
-        22.357143461704254,
-        15.50000011920929,
-        2.9999999329447746
-      ],
-      "method_a": {
-        "length": 22.16,
-        "width": 16.11,
-        "height": 3.14
-      },
-      "method_b": {
-        "length": 26.55,
-        "width": 16.35,
-        "height": 3.06
-      },
-      "method_a_mae_cm": 0.32,
-      "method_b_mae_cm": 1.7,
-      "method_a_iou_3d": 0.9017,
-      "method_b_iou_3d": 0.2898
-    },
-    {
-      "sequence_id": "book/batch-36/8",
-      "ground_truth_dimensions_cm": [
-        23.309524357318878,
-        15.833333134651184,
-        3.928571566939354
-      ],
-      "method_a": {
-        "length": 24.04,
-        "width": 18.38,
-        "height": 2.36
-      },
-      "method_b": {
-        "length": 21.02,
-        "width": 14.74,
-        "height": 3.63
-      },
-      "method_a_mae_cm": 1.62,
-      "method_b_mae_cm": 1.23,
-      "method_a_iou_3d": 0.531,
-      "method_b_iou_3d": 0.3957
-    },
-    {
-      "sequence_id": "book/batch-42/28",
-      "ground_truth_dimensions_cm": [
-        18.99999976158142,
-        13.571429252624512,
-        4.714285582304001
-      ],
-      "method_a": {
-        "length": 20.72,
-        "width": 14.41,
-        "height": 1.2
-      },
-      "method_b": {
-        "length": 40.4,
-        "width": 36.34,
-        "height": 5.88
-      },
-      "method_a_mae_cm": 2.02,
-      "method_b_mae_cm": 15.11,
-      "method_a_iou_3d": 0.2323,
-      "method_b_iou_3d": 0.0
-    },
-    {
-      "sequence_id": "book/batch-47/18",
-      "ground_truth_dimensions_cm": [
-        20.666666328907013,
-        13.833333551883698,
-        2.928571403026581
-      ],
-      "method_a": {
-        "length": 20.13,
-        "width": 13.04,
-        "height": 4.24
-      },
-      "method_b": {
-        "length": 23.5,
-        "width": 22.27,
-        "height": 4.97
-      },
-      "method_a_mae_cm": 0.88,
-      "method_b_mae_cm": 4.44,
-      "method_a_iou_3d": 0.6486,
-      "method_b_iou_3d": 0.2492
-    },
-    {
-      "sequence_id": "book/batch-47/44",
-      "ground_truth_dimensions_cm": [
-        16.46428555250168,
-        11.392857134342194,
-        3.9642855525016785
-      ],
-      "method_a": {
-        "length": 17.3,
-        "width": 11.83,
-        "height": 5.04
-      },
-      "method_b": {
-        "length": 13.99,
-        "width": 10.6,
-        "height": 3.0
-      },
-      "method_a_mae_cm": 0.78,
-      "method_b_mae_cm": 1.41,
-      "method_a_iou_3d": 0.5185,
-      "method_b_iou_3d": 0.3127
-    },
-    {
-      "sequence_id": "cereal_box/batch-13/10",
-      "ground_truth_dimensions_cm": [
-        23.999999463558197,
-        18.99999976158142,
-        9.000000357627869
-      ],
-      "method_a": {
-        "length": 24.22,
-        "width": 20.32,
-        "height": 8.35
-      },
-      "method_b": {
-        "length": 83.47,
-        "width": 19.35,
-        "height": 9.21
-      },
-      "method_a_mae_cm": 0.73,
-      "method_b_mae_cm": 20.01,
-      "method_a_iou_3d": 0.8642,
-      "method_b_iou_3d": 0.0
-    },
-    {
-      "sequence_id": "cereal_box/batch-21/16",
+      "sequence_id": "cereal_box/batch-21/27",
       "ground_truth_dimensions_cm": [
         20.000000298023224,
-        14.000000059604645,
-        5.000000074505806
-      ],
-      "method_a": {
-        "length": 22.19,
-        "width": 14.26,
-        "height": 4.06
-      },
-      "method_b": {
-        "length": 15.21,
-        "width": 11.42,
-        "height": 7.89
-      },
-      "method_a_mae_cm": 1.13,
-      "method_b_mae_cm": 3.42,
-      "method_a_iou_3d": 0.305,
-      "method_b_iou_3d": 0.314
-    },
-    {
-      "sequence_id": "cereal_box/batch-26/22",
-      "ground_truth_dimensions_cm": [
-        20.999999344348907,
         15.000000596046448,
         5.000000074505806
       ],
       "method_a": {
-        "length": 19.78,
-        "width": 12.19,
-        "height": 11.79
+        "length": 19.26,
+        "width": 15.14,
+        "height": 4.88
       },
       "method_b": {
-        "length": 34.71,
-        "width": 24.91,
-        "height": 9.0
-      },
-      "method_a_mae_cm": 3.61,
-      "method_b_mae_cm": 9.21,
-      "method_a_iou_3d": 0.4104,
-      "method_b_iou_3d": 0.0128
-    },
-    {
-      "sequence_id": "cereal_box/batch-29/48",
-      "ground_truth_dimensions_cm": [
-        15.999999642372131,
-        11.999999731779099,
-        5.000000074505806
-      ],
-      "method_a": {
-        "length": 15.56,
-        "width": 6.31,
-        "height": 4.97
-      },
-      "method_b": {
-        "length": 49.95,
-        "width": 39.04,
-        "height": 9.91
-      },
-      "method_a_mae_cm": 2.05,
-      "method_b_mae_cm": 21.97,
-      "method_a_iou_3d": 0.3926,
-      "method_b_iou_3d": 0.0
-    },
-    {
-      "sequence_id": "cereal_box/batch-2/29",
-      "ground_truth_dimensions_cm": [
-        30.000001192092896,
-        18.000000715255737,
-        10.000000149011612
-      ],
-      "method_a": {
-        "length": 29.17,
-        "width": 18.37,
-        "height": 12.23
-      },
-      "method_b": {
-        "length": 22.85,
-        "width": 2.94,
+        "length": 48.06,
+        "width": 34.4,
         "height": 2.0
       },
-      "method_a_mae_cm": 1.14,
-      "method_b_mae_cm": 10.07,
-      "method_a_iou_3d": 0.7463,
-      "method_b_iou_3d": 0.0068
+      "method_a_mae_cm": 0.33,
+      "method_b_mae_cm": 16.82,
+      "method_a_iou_3d": 0.8457,
+      "method_b_iou_3d": 0.0026
     },
     {
-      "sequence_id": "cereal_box/batch-33/0",
+      "sequence_id": "cereal_box/batch-23/7",
       "ground_truth_dimensions_cm": [
-        27.000001072883606,
+        28.999999165534973,
         20.000000298023224,
         5.999999865889549
       ],
       "method_a": {
-        "length": 25.31,
-        "width": 20.28,
-        "height": 6.97
+        "length": 27.78,
+        "width": 20.35,
+        "height": 5.02
       },
       "method_b": {
-        "length": 115.71,
-        "width": 82.96,
-        "height": 28.09
+        "length": 57.78,
+        "width": 53.38,
+        "height": 18.77
       },
-      "method_a_mae_cm": 0.98,
-      "method_b_mae_cm": 57.92,
-      "method_a_iou_3d": 0.7595,
+      "method_a_mae_cm": 0.85,
+      "method_b_mae_cm": 24.98,
+      "method_a_iou_3d": 0.5565,
       "method_b_iou_3d": 0.0
     },
     {
-      "sequence_id": "cereal_box/batch-36/45",
+      "sequence_id": "cereal_box/batch-24/3",
       "ground_truth_dimensions_cm": [
-        23.999999463558197,
-        12.999999523162842,
-        7.000000029802322
+        27.000001072883606,
+        20.000000298023224,
+        5.000000074505806
       ],
       "method_a": {
-        "length": 21.55,
-        "width": 11.64,
-        "height": 8.77
+        "length": 25.46,
+        "width": 19.04,
+        "height": 6.39
       },
       "method_b": {
-        "length": 23.84,
-        "width": 14.89,
-        "height": 10.92
+        "length": 171.22,
+        "width": 91.7,
+        "height": 32.58
       },
-      "method_a_mae_cm": 1.86,
-      "method_b_mae_cm": 1.99,
-      "method_a_iou_3d": 0.6323,
-      "method_b_iou_3d": 0.1645
+      "method_a_mae_cm": 1.3,
+      "method_b_mae_cm": 81.17,
+      "method_a_iou_3d": 0.7198,
+      "method_b_iou_3d": 0.0
     },
     {
-      "sequence_id": "cereal_box/batch-37/23",
+      "sequence_id": "cereal_box/batch-26/12",
       "ground_truth_dimensions_cm": [
-        25.999999046325684,
+        20.000000298023224,
+        14.000000059604645,
+        5.000000074505806
+      ],
+      "method_a": {
+        "length": 20.04,
+        "width": 12.93,
+        "height": 8.15
+      },
+      "method_b": {
+        "length": 66.35,
+        "width": 58.19,
+        "height": 20.45
+      },
+      "method_a_mae_cm": 1.42,
+      "method_b_mae_cm": 35.33,
+      "method_a_iou_3d": 0.5779,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "cereal_box/batch-26/32",
+      "ground_truth_dimensions_cm": [
+        23.999999463558197,
+        15.000000596046448,
+        7.999999821186066
+      ],
+      "method_a": {
+        "length": 22.56,
+        "width": 15.39,
+        "height": 8.92
+      },
+      "method_b": {
+        "length": 27.69,
+        "width": 21.27,
+        "height": 18.01
+      },
+      "method_a_mae_cm": 0.92,
+      "method_b_mae_cm": 6.66,
+      "method_a_iou_3d": 0.79,
+      "method_b_iou_3d": 0.1981
+    },
+    {
+      "sequence_id": "cereal_box/batch-26/38",
+      "ground_truth_dimensions_cm": [
+        20.000000298023224,
         14.000000059604645,
         7.000000029802322
       ],
       "method_a": {
-        "length": 31.62,
-        "width": 11.53,
-        "height": 9.0
+        "length": 20.02,
+        "width": 13.81,
+        "height": 6.68
       },
       "method_b": {
-        "length": 91.66,
-        "width": 73.82,
-        "height": 55.15
+        "length": 91.6,
+        "width": 64.31,
+        "height": 25.63
       },
-      "method_a_mae_cm": 3.36,
-      "method_b_mae_cm": 57.88,
-      "method_a_iou_3d": 0.3714,
-      "method_b_iou_3d": 0.005
+      "method_a_mae_cm": 0.18,
+      "method_b_mae_cm": 46.85,
+      "method_a_iou_3d": 0.8101,
+      "method_b_iou_3d": 0.0
     },
     {
-      "sequence_id": "cereal_box/batch-5/28",
+      "sequence_id": "cereal_box/batch-28/35",
       "ground_truth_dimensions_cm": [
-        27.000001072883606,
+        20.999999344348907,
+        15.999999642372131,
+        3.999999910593033
+      ],
+      "method_a": {
+        "length": 20.68,
+        "width": 16.19,
+        "height": 4.58
+      },
+      "method_b": {
+        "length": 16.45,
+        "width": 6.01,
+        "height": 3.78
+      },
+      "method_a_mae_cm": 0.36,
+      "method_b_mae_cm": 4.92,
+      "method_a_iou_3d": 0.8273,
+      "method_b_iou_3d": 0.0914
+    },
+    {
+      "sequence_id": "cereal_box/batch-28/38",
+      "ground_truth_dimensions_cm": [
+        21.99999988079071,
+        14.000000059604645,
+        5.000000074505806
+      ],
+      "method_a": {
+        "length": 20.06,
+        "width": 14.18,
+        "height": 5.36
+      },
+      "method_b": {
+        "length": 17.86,
+        "width": 15.48,
+        "height": 14.43
+      },
+      "method_a_mae_cm": 0.83,
+      "method_b_mae_cm": 5.02,
+      "method_a_iou_3d": 0.7338,
+      "method_b_iou_3d": 0.1023
+    },
+    {
+      "sequence_id": "cereal_box/batch-29/3",
+      "ground_truth_dimensions_cm": [
+        18.99999976158142,
+        15.000000596046448,
+        5.999999865889549
+      ],
+      "method_a": {
+        "length": 18.7,
+        "width": 16.09,
+        "height": 7.2
+      },
+      "method_b": {
+        "length": 61.17,
+        "width": 48.65,
+        "height": 19.05
+      },
+      "method_a_mae_cm": 0.86,
+      "method_b_mae_cm": 29.62,
+      "method_a_iou_3d": 0.7177,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "cereal_box/batch-2/47",
+      "ground_truth_dimensions_cm": [
+        25.999999046325684,
+        18.99999976158142,
+        7.000000029802322
+      ],
+      "method_a": {
+        "length": 25.39,
+        "width": 17.76,
+        "height": 10.84
+      },
+      "method_b": {
+        "length": 18.17,
+        "width": 12.05,
+        "height": 8.99
+      },
+      "method_a_mae_cm": 1.9,
+      "method_b_mae_cm": 5.59,
+      "method_a_iou_3d": 0.5863,
+      "method_b_iou_3d": 0.2464
+    },
+    {
+      "sequence_id": "cereal_box/batch-31/34",
+      "ground_truth_dimensions_cm": [
+        25.999999046325684,
+        18.99999976158142,
+        5.000000074505806
+      ],
+      "method_a": {
+        "length": 90.0,
+        "width": 17.83,
+        "height": 16.28
+      },
+      "method_b": {
+        "length": 23.86,
+        "width": 21.98,
+        "height": 18.3
+      },
+      "method_a_mae_cm": 25.48,
+      "method_b_mae_cm": 6.14,
+      "method_a_iou_3d": 0.0561,
+      "method_b_iou_3d": 0.2287
+    },
+    {
+      "sequence_id": "cereal_box/batch-33/5",
+      "ground_truth_dimensions_cm": [
+        21.99999988079071,
+        15.000000596046448,
+        5.000000074505806
+      ],
+      "method_a": {
+        "length": 21.12,
+        "width": 14.93,
+        "height": 5.87
+      },
+      "method_b": {
+        "length": 18.82,
+        "width": 7.74,
+        "height": 7.24
+      },
+      "method_a_mae_cm": 0.61,
+      "method_b_mae_cm": 4.23,
+      "method_a_iou_3d": 0.5683,
+      "method_b_iou_3d": 0.2592
+    },
+    {
+      "sequence_id": "cereal_box/batch-35/38",
+      "ground_truth_dimensions_cm": [
+        23.000000417232513,
+        18.99999976158142,
+        5.000000074505806
+      ],
+      "method_a": {
+        "length": 24.33,
+        "width": 19.77,
+        "height": 5.85
+      },
+      "method_b": {
+        "length": 19.85,
+        "width": 12.24,
+        "height": 5.38
+      },
+      "method_a_mae_cm": 0.98,
+      "method_b_mae_cm": 3.43,
+      "method_a_iou_3d": 0.6806,
+      "method_b_iou_3d": 0.0857
+    },
+    {
+      "sequence_id": "cereal_box/batch-4/36",
+      "ground_truth_dimensions_cm": [
+        20.000000298023224,
+        12.999999523162842,
+        5.999999865889549
+      ],
+      "method_a": {
+        "length": 20.38,
+        "width": 12.3,
+        "height": 6.92
+      },
+      "method_b": {
+        "length": 90.68,
+        "width": 57.41,
+        "height": 19.34
+      },
+      "method_a_mae_cm": 0.67,
+      "method_b_mae_cm": 42.81,
+      "method_a_iou_3d": 0.7688,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "cereal_box/batch-5/29",
+      "ground_truth_dimensions_cm": [
+        31.00000023841858,
         20.000000298023224,
         5.999999865889549
       ],
       "method_a": {
-        "length": 27.18,
-        "width": 19.48,
-        "height": 7.21
+        "length": 29.72,
+        "width": 19.63,
+        "height": 7.35
       },
       "method_b": {
-        "length": 58.42,
-        "width": 53.4,
-        "height": 20.07
+        "length": 57.99,
+        "width": 51.23,
+        "height": 18.05
       },
-      "method_a_mae_cm": 0.64,
-      "method_b_mae_cm": 26.3,
-      "method_a_iou_3d": 0.7966,
+      "method_a_mae_cm": 1.0,
+      "method_b_mae_cm": 23.42,
+      "method_a_iou_3d": 0.7756,
       "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "cereal_box/batch-5/3",
+      "ground_truth_dimensions_cm": [
+        21.99999988079071,
+        15.999999642372131,
+        7.000000029802322
+      ],
+      "method_a": {
+        "length": 22.26,
+        "width": 16.42,
+        "height": 6.41
+      },
+      "method_b": {
+        "length": 166.76,
+        "width": 115.49,
+        "height": 44.72
+      },
+      "method_a_mae_cm": 0.42,
+      "method_b_mae_cm": 93.99,
+      "method_a_iou_3d": 0.8539,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "cereal_box/batch-5/9",
+      "ground_truth_dimensions_cm": [
+        34.00000035762787,
+        23.999999463558197,
+        9.000000357627869
+      ],
+      "method_a": {
+        "length": 33.57,
+        "width": 24.51,
+        "height": 8.59
+      },
+      "method_b": {
+        "length": 57.7,
+        "width": 53.91,
+        "height": 20.88
+      },
+      "method_a_mae_cm": 0.45,
+      "method_b_mae_cm": 21.83,
+      "method_a_iou_3d": 0.8447,
+      "method_b_iou_3d": 0.0
+    },
+    {
+      "sequence_id": "cereal_box/batch-7/41",
+      "ground_truth_dimensions_cm": [
+        28.999999165534973,
+        18.99999976158142,
+        10.000000149011612
+      ],
+      "method_a": {
+        "length": 30.07,
+        "width": 19.96,
+        "height": 9.41
+      },
+      "method_b": {
+        "length": 27.02,
+        "width": 12.57,
+        "height": 11.4
+      },
+      "method_a_mae_cm": 0.87,
+      "method_b_mae_cm": 3.27,
+      "method_a_iou_3d": 0.8676,
+      "method_b_iou_3d": 0.3581
     }
-  ]
+  ],
+  "videos_evaluated": 50,
+  "total_frames_evaluated_a6": 500
 }

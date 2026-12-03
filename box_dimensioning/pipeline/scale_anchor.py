@@ -153,7 +153,7 @@ def scale_dimensions_to_cm(
     raw_dims: Tuple[float, float, float],
     scale_mm_per_px: Optional[float] = None,
     pixel_dims: Optional[Tuple[float, float, float]] = None,
-    fallback_distance_m: float = 0.55,
+    fallback_distance_m: Optional[float] = None,
     focal_length_px: float = 1000.0,
     raw_unit: str = "cm",
 ) -> Tuple[float, float, float]:
@@ -173,7 +173,7 @@ def scale_dimensions_to_cm(
         raw_dims: (L, W, H) in raw_unit
         scale_mm_per_px: mm per pixel from reference object (or None)
         pixel_dims: optional (W_px, H_px, D_px) in pixels
-        fallback_distance_m: assumed scanning distance if no reference (~0.55m)
+        fallback_distance_m: unused legacy parameter (pixel units require scale_mm_per_px)
         focal_length_px: camera focal length in pixels (for fallback)
         raw_unit: unit of raw_dims ("cm", "m", or "px")
 
@@ -181,10 +181,12 @@ def scale_dimensions_to_cm(
         (length_cm, width_cm, height_cm) sorted (L >= W >= H) and clamped to realistic courier parcel bounds.
     """
     if scale_mm_per_px is not None and scale_mm_per_px > 0:
-        if pixel_dims is not None and len(pixel_dims) >= 2:
+        if pixel_dims is not None:
+            if len(pixel_dims) < 3:
+                raise ValueError("All 3 pixel dimensions (L, W, D) are required when scaling from pixel_dims.")
             l_px = float(pixel_dims[0])
             w_px = float(pixel_dims[1])
-            h_px = float(pixel_dims[2]) if len(pixel_dims) > 2 else min(l_px, w_px) * 0.65
+            h_px = float(pixel_dims[2])
             length_cm = float(l_px * scale_mm_per_px / 10.0)
             width_cm  = float(w_px * scale_mm_per_px / 10.0)
             height_cm = float(h_px * scale_mm_per_px / 10.0)
@@ -211,11 +213,7 @@ def scale_dimensions_to_cm(
             width_cm  = float(raw_dims[1] * 100.0)
             height_cm = float(raw_dims[2] * 100.0)
         elif raw_unit == "px":
-            l_raw, w_raw, h_raw = raw_dims
-            f_safe = max(100.0, float(focal_length_px))
-            length_cm = float((l_raw * fallback_distance_m / f_safe) * 100.0)
-            width_cm  = float((w_raw * fallback_distance_m / f_safe) * 100.0)
-            height_cm = float((h_raw * fallback_distance_m / f_safe) * 100.0)
+            raise ValueError("Metric scale unavailable: scale_mm_per_px is required when raw_unit='px'.")
         else:
             length_cm = float(raw_dims[0])
             width_cm  = float(raw_dims[1])

@@ -15,6 +15,12 @@ INDEX_NAMES = {
     "cereal_box_test": "cereal_box_annotations_test",
     "book_train": "book_annotations_train",
     "book_test": "book_annotations_test",
+    "cup_train": "cup_annotations_train",
+    "cup_test": "cup_annotations_test",
+    "bottle_train": "bottle_annotations_train",
+    "bottle_test": "bottle_annotations_test",
+    "shoe_train": "shoe_annotations_train",
+    "shoe_test": "shoe_annotations_test",
 }
 
 

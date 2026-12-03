@@ -1,0 +1,15 @@
+cup/batch-16/47
+cup/batch-37/28
+bottle/batch-3/14
+bottle/batch-40/29
+shoe/batch-14/30
+cup/batch-5/39
+cup/batch-10/31
+cup/batch-3/4
+bottle/batch-7/24
+bottle/batch-28/4
+bottle/batch-6/7
+shoe/batch-2/13
+shoe/batch-30/39
+shoe/batch-9/25
+shoe/batch-18/36

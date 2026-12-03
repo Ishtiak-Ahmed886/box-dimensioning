@@ -153,17 +153,28 @@ class BenchmarkAggregator:
                     "mean_3d_iou": round(float(np.mean([r["iou_3d"] for r in c_tgt])), 4),
                 }
 
+            def _ci95(vals: List[float], decimals: int = 4) -> Tuple[float, float]:
+                if not vals:
+                    return (0.0, 0.0)
+                arr = np.asarray(vals, dtype=np.float64)
+                m = float(np.mean(arr))
+                half = 1.96 * float(np.std(arr, ddof=1)) / float(np.sqrt(len(arr))) if len(arr) > 1 else 0.0
+                return (round(m - half, decimals), round(m + half, decimals))
+
             return {
                 "total_sequences": len(results),
                 "accepted_sequences": len(acc),
                 "acceptance_rate_pct": round(float(np.mean(accepted) * 100.0), 2),
                 "mean_mae_cm": round(float(np.mean(maes)), 3),
+                "mae_ci95_cm": list(_ci95(maes, 3)),
                 "median_mae_cm": round(float(np.median(maes)), 3),
                 "std_mae_cm": round(float(np.std(maes)), 3),
                 "max_mae_cm": round(float(np.max(maes)), 3),
                 "volumetric_weight_within_15pct_fraction": round(float(np.mean(vw_withins)), 4),
                 "volumetric_weight_within_15pct_pct": round(float(np.mean(vw_withins) * 100.0), 2),
+                "volumetric_weight_ci95_pct": list(_ci95([v * 100.0 for v in vw_withins], 1)),
                 "mean_3d_iou": round(float(np.mean(ious)), 4),
+                "iou_3d_ci95": list(_ci95(ious, 4)),
                 "median_3d_iou": round(float(np.median(ious)), 4),
                 "mean_latency_seconds": round(float(np.mean(lats)), 4),
                 "warm_mean_latency_seconds": round(float(np.mean(lats[1:]) if len(lats) > 1 else lats[0]), 4),
