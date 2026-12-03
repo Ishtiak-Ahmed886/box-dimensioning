@@ -49,6 +49,7 @@ def train_multiclass_pose(
 ) -> Optional[str]:
     from ultralytics import YOLO
 
+    abs_project = os.path.abspath(project)
     model = YOLO(model_name)
     model.train(
         data=os.path.abspath(data_yaml),
@@ -58,10 +59,11 @@ def train_multiclass_pose(
         workers=(0 if os.name == "nt" else 2),
         fliplr=0.0,
         flipud=0.0,
-        project=project,
+        project=abs_project,
         name=name,
         exist_ok=True,
         verbose=True,
     )
-    best_pt = os.path.join(project, name, "weights", "best.pt")
+    save_dir = str(getattr(getattr(model, "trainer", None), "save_dir", "") or os.path.join(abs_project, name))
+    best_pt = os.path.join(save_dir, "weights", "best.pt")
     return best_pt if os.path.isfile(best_pt) else None
