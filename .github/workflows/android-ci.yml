@@ -20,13 +20,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK (API 35)
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMGR=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Verify bundled LiteRT model asset
         run: |
           test -f android/app/src/main/assets/box_corner_multiclass.tflite
-          ls -lh android/app/src/main/assets/box_corner_multiclass.tflite
+          test -d android/app/src/main/assets/test_videos
+          ls -lh android/app/src/main/assets/box_corner_multiclass.tflite android/app/src/main/assets/test_videos/
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
