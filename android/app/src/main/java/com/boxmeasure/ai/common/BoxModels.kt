@@ -164,7 +164,11 @@ data class DetectorComparisonSummary(
     val classicalBboxHeightPx: Int,
     val classicalMeanCornerDeltaPx: Float? = null,
     val classicalLatencyMs: Long,
-    val summaryNote: String
+    val summaryNote: String,
+    val classicalBboxLeft: Int = 0,
+    val classicalBboxTop: Int = 0,
+    val classicalBboxRight: Int = 0,
+    val classicalBboxBottom: Int = 0
 )
 
 @Serializable

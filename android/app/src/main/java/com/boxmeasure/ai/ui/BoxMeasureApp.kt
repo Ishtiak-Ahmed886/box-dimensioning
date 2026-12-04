@@ -68,6 +68,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,9 +99,12 @@ import com.boxmeasure.ai.ar.ArCoreManager
 import com.boxmeasure.ai.ar.ArSupportStatus
 import com.boxmeasure.ai.camera.CameraAnalyzer
 import com.boxmeasure.ai.camera.YuvFrameSnapshot
+import com.boxmeasure.ai.common.AppSettings
+import com.boxmeasure.ai.common.AppSettingsStore
 import com.boxmeasure.ai.common.ArFramePose
 import com.boxmeasure.ai.common.Corner2D
 import com.boxmeasure.ai.common.DetectionResult
+import com.boxmeasure.ai.common.DetectorComparisonSummary
 import com.boxmeasure.ai.common.MeasurementResult
 import com.boxmeasure.ai.common.MethodComparisonSummary
 import com.boxmeasure.ai.common.ObjectCategory
@@ -192,7 +196,16 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
     val arCoreManager = remember { ArCoreManager(context) }
     val arSupport = remember { arCoreManager.checkCompatibility() }
     val detector = remember { OnDeviceBoxDetector(context) }
-    val measurementEngine = remember { MetricMeasurementEngine(maxObservationSpanNs = 45_000_000_000L) }
+    val settingsStore = remember { AppSettingsStore(context) }
+    var appSettings by remember { mutableStateOf(settingsStore.load()) }
+    val measurementEngine = remember(appSettings) {
+        MetricMeasurementEngine(
+            qualityGate = appSettings.toQualityGate(),
+            maxObservationSpanNs = 45_000_000_000L,
+            volumetricDivisor = appSettings.volumetricDivisor,
+            minBaselineMeters = appSettings.minBaselineCm / 100f
+        )
+    }
     val db = remember { BoxMeasureDatabase.getInstance(context) }
     val scans by db.scanDao().observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
@@ -418,6 +431,7 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
                                 arSupport = arSupport,
                                 detector = detector,
                                 measurementEngine = measurementEngine,
+                                settings = appSettings,
                                 onPoseObserved = { p, w, h ->
                                     latestTrackedPose = p
                                     latestSensorSize = w to h
@@ -425,7 +439,7 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
                                 onOpenHistory = { currentScreen = Screen.History },
                                 onBackHome = { currentScreen = Screen.Home },
                                 onMeasured = { res ->
-                                    if (res.qualityReport.accepted) {
+                                    if (res.qualityReport.accepted && appSettings.autoSaveHistory) {
                                         saveMeasurementToRoom(res)
                                     }
                                     currentScreen = Screen.Result(res)
@@ -437,6 +451,7 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
                         VideoTestScreen(
                             detector = detector,
                             report = videoReport,
+                            settings = appSettings,
                             onReportUpdated = { videoReport = it },
                             onSaveMeasurement = saveMeasurementToRoom
                         )
@@ -444,6 +459,7 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
                     is Screen.Result -> {
                         ResultScreen(
                             result = scr.measurement,
+                            settings = appSettings,
                             onSave = saveMeasurementToRoom,
                             onBack = { currentScreen = Screen.Scan }
                         )
@@ -465,6 +481,7 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
                     is Screen.ScanDetail -> {
                         ScanDetailScreen(
                             scan = scr.scan,
+                            settings = appSettings,
                             onDelete = { entity ->
                                 scope.launch(Dispatchers.IO) {
                                     deleteScanPreviewIfExists(entity)
@@ -476,13 +493,22 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
                         )
                     }
                     is Screen.Settings -> {
-                        SettingsAboutScreen(
+                        SettingsScreen(
+                            settings = appSettings,
+                            onSettingsChanged = { updated ->
+                                appSettings = updated
+                                settingsStore.save(updated)
+                            },
+                            onResetSettings = {
+                                appSettings = settingsStore.reset()
+                            },
                             arSupport = arSupport,
                             modelReady = detector.isModelAvailable(),
                             hasCameraPermission = hasCameraPermission,
                             latestPose = latestTrackedPose,
                             sensorWidth = latestSensorSize.first,
-                            sensorHeight = latestSensorSize.second
+                            sensorHeight = latestSensorSize.second,
+                            detector = detector
                         )
                     }
                 }
@@ -677,7 +703,7 @@ private fun FeatureGuideRow(
 }
 
 @Composable
-private fun StatusRow(label: String, value: String, ok: Boolean) {
+internal fun StatusRow(label: String, value: String, ok: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -726,6 +752,7 @@ private fun LiveScanScreen(
     arSupport: ArSupportStatus,
     detector: OnDeviceBoxDetector,
     measurementEngine: MetricMeasurementEngine,
+    settings: AppSettings = AppSettings(),
     onPoseObserved: (ArFramePose, Int, Int) -> Unit,
     onOpenHistory: () -> Unit,
     onBackHome: () -> Unit,
@@ -743,7 +770,8 @@ private fun LiveScanScreen(
     var uiSnapshot by remember { mutableStateOf(LiveScanUiSnapshot()) }
     val observations = remember { mutableStateListOf<TrackedObservation>() }
     val capturedObsRef = remember { AtomicReference<List<TrackedObservation>>(emptyList()) }
-    val liveQualityGate = remember { QualityGate() }
+    val liveQualityGate = remember(settings) { settings.toQualityGate() }
+    val minBaselineMeters = settings.minBaselineCm / 100f
     val smoothedLiveDimsRef = remember { AtomicReference<Triple<Float, Float, Float>?>(null) }
     var lastCapturedYuv by remember { mutableStateOf<YuvFrameSnapshot?>(null) }
     var lastCapturedDetection by remember { mutableStateOf<DetectionResult?>(null) }
@@ -997,12 +1025,14 @@ private fun LiveScanScreen(
                                             sensorDet.corners.size == 8 &&
                                             CuboidGeometry.validateCornerTopology(sensorDet.corners)
                                         val capList = capturedObsRef.get()
-                                        val hasMvReady = capList.size >= 2 && measurementEngine.computeBaselineMeters(capList) >= 0.05f
+                                        val hasMvReady = capList.size >= 2 && measurementEngine.computeBaselineMeters(capList) >= minBaselineMeters
                                         val liveBanner = when {
                                             !pose.isTracking -> "Move slowly over a lit textured surface"
                                             sensorDet == null -> "Point camera at a book or cereal box"
                                             !sensorDet.category.isSupported() -> "Unsupported (${sensorDet.category.name}) — point at book or box"
                                             hasMvReady -> "Multi-View AR ready (${capList.size} views) · Tap Multi-View (A)"
+                                            validTopo && settings.preferredCaptureMode == "METHOD_A" ->
+                                                "Tap + Capture (${capList.size}) & move %.0f cm for Method A".format(settings.minBaselineCm)
                                             validTopo -> "Single-View 3D ready · View now or move for AR Multi-View"
                                             else -> "Keep the entire box clearly visible"
                                         }
@@ -1033,7 +1063,7 @@ private fun LiveScanScreen(
                                             )
                                             liveQuickObs = curObs
                                             liveQuickYuv = acquired.yuvSnapshot
-                                            if (pose.planeYWorld != null && !liveTruncated && roiBlur >= 8.0f) {
+                                            if (pose.planeYWorld != null && !liveTruncated && roiBlur >= settings.minBlurScore) {
                                                 livePlaneObs = curObs
                                                 livePlaneYuv = acquired.yuvSnapshot
                                             }
@@ -1041,7 +1071,7 @@ private fun LiveScanScreen(
                                             val mvBaseline = measurementEngine.computeBaselineMeters(combinedObs)
                                             val mvSpanOk = combinedObs.size >= 2 &&
                                                 (combinedObs.last().pose.timestampNs - combinedObs.first().pose.timestampNs) <= 45_000_000_000L
-                                            val mvFit = if (mvSpanOk && mvBaseline >= 0.05f && !liveTruncated && roiBlur >= 8.0f) {
+                                            val mvFit = if (mvSpanOk && mvBaseline >= minBaselineMeters && !liveTruncated && roiBlur >= settings.minBlurScore) {
                                                 CuboidGeometry.reconstructWorldCuboid(combinedObs)
                                             } else {
                                                 null
@@ -1104,7 +1134,12 @@ private fun LiveScanScreen(
                                                     }
                                                     smoothedLiveDimsRef.set(smoothed)
                                                     liveDims = smoothed
-                                                    liveVw = CuboidGeometry.computeVolumetricWeightKg(smoothed.first, smoothed.second, smoothed.third)
+                                                    liveVw = CuboidGeometry.computeVolumetricWeightKg(
+                                                        smoothed.first,
+                                                        smoothed.second,
+                                                        smoothed.third,
+                                                        divisor = settings.volumetricDivisor
+                                                    )
 
                                                     val projViewCorners = ArrayList<Corner2D>(8)
                                                     var allVisible = true
@@ -1527,8 +1562,8 @@ private fun LiveScanScreen(
                             }
                             val nextBaseline = measurementEngine.computeBaselineMeters(observations)
                             captureBanner = when {
-                                observations.size == 1 -> "View #1 captured · move sideways >= 5 cm for View #2"
-                                nextBaseline < 0.05f -> "View #${observations.size} saved (baseline %.2f m — move slightly more)".format(nextBaseline)
+                                observations.size == 1 -> "View #1 captured · move sideways >= %.0f cm for View #2".format(settings.minBaselineCm)
+                                nextBaseline < minBaselineMeters -> "View #${observations.size} saved (%.2f / %.2f m — move slightly more)".format(nextBaseline, minBaselineMeters)
                                 else -> "Baseline %.2f m ready · tap Multi-View (A)!".format(nextBaseline)
                             }
                         },
@@ -1601,7 +1636,8 @@ private fun MeasuredPhotoOverlayCard(
     accepted: Boolean,
     category: ObjectCategory,
     classConfidence: Float,
-    reprojectedCorners2d: List<Corner2D>
+    reprojectedCorners2d: List<Corner2D>,
+    classicalComparison: DetectorComparisonSummary? = null
 ) {
     val bitmap = remember(previewImagePath) {
         previewImagePath?.let { p -> if (File(p).isFile) BitmapFactory.decodeFile(p) else null }
@@ -1609,10 +1645,10 @@ private fun MeasuredPhotoOverlayCard(
     if (bitmap != null) {
         val imgW = previewWidth.takeIf { it > 0 } ?: bitmap.width
         val imgH = previewHeight.takeIf { it > 0 } ?: bitmap.height
-        val aspect = (imgW.toFloat() / imgH.coerceAtLeast(1).toFloat()).coerceIn(0.4f, 2.5f)
+        val aspect = (imgW.toFloat() / imgH.coerceAtLeast(1).toFloat()).coerceIn(0.25f, 4.0f)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                if (accepted) "Captured View with 3D AR Wireframe" else "Captured View (Rejected \u2014 No Wireframe)",
+                if (accepted) "F6 Reprojected Frame & 3D AR Wireframe" else "Captured View (Rejected \u2014 No Wireframe)",
                 style = MaterialTheme.typography.labelLarge
             )
             Box(
@@ -1627,22 +1663,25 @@ private fun MeasuredPhotoOverlayCard(
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier.fillMaxSize()
                 )
-                if (accepted && reprojectedCorners2d.size == 8) {
-                    val overlayDet = DetectionResult(
-                        category = category,
-                        classConfidence = classConfidence,
-                        bboxLeft = 0f,
-                        bboxTop = 0f,
-                        bboxRight = imgW.toFloat(),
-                        bboxBottom = imgH.toFloat(),
-                        corners = reprojectedCorners2d
-                    )
+                if ((accepted && reprojectedCorners2d.size == 8) || classicalComparison != null) {
+                    val overlayDet = if (accepted && reprojectedCorners2d.size == 8) {
+                        DetectionResult(
+                            category = category,
+                            classConfidence = classConfidence,
+                            bboxLeft = 0f,
+                            bboxTop = 0f,
+                            bboxRight = imgW.toFloat(),
+                            bboxBottom = imgH.toFloat(),
+                            corners = reprojectedCorners2d
+                        )
+                    } else null
                     WireframeOverlay(
                         detection = overlayDet,
                         imageWidth = imgW,
                         imageHeight = imgH,
                         overrideEdgeColor = Color(0xFF06B6D4),
                         strokeWidthPx = 5f,
+                        classicalComparison = classicalComparison,
                         modifier = Modifier.matchParentSize()
                     )
                     Surface(
@@ -1666,6 +1705,7 @@ private fun MeasuredPhotoOverlayCard(
 @Composable
 private fun ResultScreen(
     result: MeasurementResult,
+    settings: AppSettings = AppSettings(),
     onSave: (MeasurementResult) -> Unit,
     onBack: () -> Unit
 ) {
@@ -1673,17 +1713,23 @@ private fun ResultScreen(
     var knownEdgeInput by remember(result.id) { mutableStateOf("") }
     var manualScaleFactor by remember(result.id) { mutableStateOf(1f) }
     var actualWeightInput by remember(result.id) { mutableStateOf(result.actualWeightKg?.toString() ?: "") }
-    var savedFeedback by remember(result.id) { mutableStateOf(result.qualityReport.accepted) }
+    var savedFeedback by remember(result.id) { mutableStateOf(result.qualityReport.accepted && settings.autoSaveHistory) }
     var wireframeOnly by remember(result.id) { mutableStateOf(false) }
     var resetViewerCounter by remember(result.id) { mutableIntStateOf(0) }
-    var showPhotoOverlay by remember(result.id) { mutableStateOf(false) }
+    var showPhotoOverlay by remember(result.id) { mutableStateOf(!result.previewImagePath.isNullOrBlank()) }
+    var showRawJson by remember(result.id) { mutableStateOf(false) }
     var exportStatus by remember(result.id) { mutableStateOf<Pair<Boolean, String>?>(null) }
 
     val scaledLength = result.lengthCm * manualScaleFactor
     val scaledWidth = result.widthCm * manualScaleFactor
     val scaledHeight = result.heightCm * manualScaleFactor
     val scaledVolume = CuboidGeometry.computeVolumeCm3(scaledLength, scaledWidth, scaledHeight)
-    val scaledVw = CuboidGeometry.computeVolumetricWeightKg(scaledLength, scaledWidth, scaledHeight)
+    val scaledVw = CuboidGeometry.computeVolumetricWeightKg(
+        scaledLength,
+        scaledWidth,
+        scaledHeight,
+        divisor = settings.volumetricDivisor
+    )
     val actualWeightKg = actualWeightInput.toFloatOrNull()?.takeIf { it > 0f }
     val billableWeightKg = CuboidGeometry.computeBillableWeightKg(scaledVw, actualWeightKg)
     val activeScaleSource = if (manualScaleFactor != 1f) "KNOWN_EDGE" else result.scaleSource
@@ -1698,8 +1744,10 @@ private fun ResultScreen(
         scaleSource = activeScaleSource
     )
 
-    androidx.compose.runtime.LaunchedEffect(result.id, manualScaleFactor, actualWeightKg) {
-        if (result.qualityReport.accepted && (manualScaleFactor != 1f || actualWeightKg != result.actualWeightKg)) {
+    androidx.compose.runtime.LaunchedEffect(result.id, manualScaleFactor, actualWeightKg, settings.volumetricDivisor) {
+        if (result.qualityReport.accepted && settings.autoSaveHistory &&
+            (manualScaleFactor != 1f || actualWeightKg != result.actualWeightKg || settings.volumetricDivisor != 5000f)
+        ) {
             onSave(effectiveResult)
             savedFeedback = true
         }
@@ -1933,7 +1981,7 @@ private fun ResultScreen(
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("VOLUMETRIC WEIGHT", fontSize = 10.sp, color = Color(0xFF64748B), fontWeight = FontWeight.SemiBold)
+                        Text("VOL. WEIGHT (/${settings.volumetricDivisor.toInt()})", fontSize = 10.sp, color = Color(0xFF64748B), fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             "$prefix%.2f kg".format(scaledVw),
@@ -1981,7 +2029,8 @@ private fun ResultScreen(
                     accepted = result.qualityReport.accepted,
                     category = result.category,
                     classConfidence = result.classConfidence,
-                    reprojectedCorners2d = result.reprojectedCorners2d
+                    reprojectedCorners2d = result.reprojectedCorners2d,
+                    classicalComparison = if (settings.showLiveClassicalF2) result.detectorComparison else null
                 )
             }
             result.methodBComparison?.let { mb ->
@@ -2061,6 +2110,28 @@ private fun ResultScreen(
                     }
                     OutlinedButton(modifier = Modifier.weight(1f), onClick = { csvLauncher.launch("boxmeasure_${result.id}.csv") }) {
                         Text("CSV")
+                    }
+                }
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    onClick = { showRawJson = !showRawJson }
+                ) {
+                    Text(if (showRawJson) "Hide Raw F6 JSON Output" else "Inspect Raw F6 JSON Output", fontSize = 12.sp)
+                }
+                if (showRawJson) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = BoxMeasureColors.SlateDark,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = JsonExporter.toJson(effectiveResult),
+                            color = Color(0xFFE2E8F0),
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(12.dp)
+                        )
                     }
                 }
             } else {
@@ -2300,6 +2371,7 @@ private fun HistoryScreen(
 @Composable
 private fun ScanDetailScreen(
     scan: ScanEntity,
+    settings: AppSettings = AppSettings(),
     onDelete: (ScanEntity) -> Unit,
     onBack: () -> Unit
 ) {
@@ -2307,6 +2379,8 @@ private fun ScanDetailScreen(
     var wireframeOnly by remember { mutableStateOf(false) }
     var resetViewerCounter by remember { mutableIntStateOf(0) }
     var showPhotoOverlay by remember { mutableStateOf(true) }
+    var showF2SobelOnPhoto by remember { mutableStateOf(settings.showLiveClassicalF2) }
+    var showRawJson by remember { mutableStateOf(false) }
     var exportStatus by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     val decodedResult = remember(scan.id, scan.metadataJson) {
         JsonExporter.decodeMeasurementResultOrNull(scan.metadataJson)
@@ -2414,6 +2488,28 @@ private fun ScanDetailScreen(
             }
             if (showPhotoOverlay) {
                 AppCard {
+                    if (decodedResult.detectorComparison?.classicalDetected == true) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("F6 Wireframe Overlay", style = MaterialTheme.typography.labelLarge)
+                            Surface(
+                                onClick = { showF2SobelOnPhoto = !showF2SobelOnPhoto },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (showF2SobelOnPhoto) BoxMeasureColors.WarnBg else BoxMeasureColors.CardSubtle
+                            ) {
+                                Text(
+                                    if (showF2SobelOnPhoto) "Hide F2 Classical" else "Show F2 Classical",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (showF2SobelOnPhoto) BoxMeasureColors.WarnText else BoxMeasureColors.SlateDark,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
                     MeasuredPhotoOverlayCard(
                         previewImagePath = decodedResult.previewImagePath,
                         previewWidth = decodedResult.previewWidth,
@@ -2421,9 +2517,73 @@ private fun ScanDetailScreen(
                         accepted = scan.qualityAccepted,
                         category = decodedResult.category,
                         classConfidence = scan.classConfidence,
-                        reprojectedCorners2d = decodedResult.reprojectedCorners2d
+                        reprojectedCorners2d = decodedResult.reprojectedCorners2d,
+                        classicalComparison = if (showF2SobelOnPhoto) decodedResult.detectorComparison else null
                     )
                 }
+            }
+        }
+
+        decodedResult?.methodBComparison?.let { mb ->
+            AppCard {
+                SectionTitleBar(eyebrow = "F4 / A5 Comparison", title = "Method A vs Method B")
+                Text(
+                    if (mb.accepted) {
+                        "Single-View (B): %.1f \u00D7 %.1f \u00D7 %.1f cm | VW: %.3f kg (%d ms)".format(
+                            mb.lengthCm, mb.widthCm, mb.heightCm, mb.volumetricWeightKg, mb.latencyMs
+                        )
+                    } else {
+                        "Single-View (B): REJECTED (${mb.reasonCode}, ${mb.latencyMs} ms)"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BoxMeasureColors.SlateBody
+                )
+            }
+        }
+
+        decodedResult?.detectorComparison?.let { f2 ->
+            AppCard {
+                SectionTitleBar(eyebrow = "F2 Evaluation", title = "Learned Pose vs Classical Sobel")
+                Text(
+                    "Learned: ${f2.learnedCategory} (${(f2.learnedConfidence * 100).toInt()}%, 8 corners, ${f2.learnedLatencyMs} ms)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BoxMeasureColors.PrimaryBlue,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    if (f2.classicalDetected) {
+                        val dStr = f2.classicalMeanCornerDeltaPx?.let { " | Mean corner delta: %.1f px".format(it) } ?: ""
+                        "Classical Sobel: ${f2.classicalBboxWidthPx}\u00D7${f2.classicalBboxHeightPx} px (${f2.classicalCornerCount} corners, ${f2.classicalLatencyMs} ms)$dStr"
+                    } else {
+                        "Classical Sobel: No clean contour (${f2.classicalLatencyMs} ms)"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BoxMeasureColors.SlateBody
+                )
+                Text(f2.summaryNote, style = MaterialTheme.typography.bodySmall, color = BoxMeasureColors.SlateMuted)
+            }
+        }
+
+        OutlinedButton(
+            onClick = { showRawJson = !showRawJson },
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (showRawJson) "Hide Raw F6 JSON Output" else "Inspect Raw F6 JSON Output", fontSize = 12.sp)
+        }
+        if (showRawJson) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = BoxMeasureColors.SlateDark,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = scan.metadataJson,
+                    color = Color(0xFFE2E8F0),
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(12.dp)
+                )
             }
         }
 
@@ -2459,122 +2619,6 @@ private fun ScanDetailScreen(
                 shape = RoundedCornerShape(24.dp),
                 onClick = onBack
             ) { Text("Back to History") }
-        }
-    }
-}
-
-@Composable
-private fun SettingsAboutScreen(
-    arSupport: ArSupportStatus,
-    modelReady: Boolean,
-    hasCameraPermission: Boolean,
-    latestPose: ArFramePose?,
-    sensorWidth: Int,
-    sensorHeight: Int
-) {
-    val calib = remember { CuboidGeometry.CalibrationBenchmarkSummary() }
-    val sanity = remember(latestPose, sensorWidth, sensorHeight) {
-        latestPose?.let { CuboidGeometry.evaluateIntrinsicsSanity(it, sensorWidth, sensorHeight) }
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BoxMeasureColors.BgCanvas)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        AppCard {
-            SectionTitleBar(
-                eyebrow = "Runtime Environment",
-                title = "Device & Offline Readiness",
-                trailing = {
-                    StatusChipPill(
-                        text = if (modelReady) "ALL LOCAL" else "CHECK ASSETS",
-                        bgColor = if (modelReady) BoxMeasureColors.SuccessBg else BoxMeasureColors.WarnBg,
-                        textColor = if (modelReady) BoxMeasureColors.SuccessText else BoxMeasureColors.WarnText
-                    )
-                }
-            )
-            StatusRow("Offline Network Mode", "Zero INTERNET permission", true)
-            StatusRow("Camera Permission", if (hasCameraPermission) "Granted" else "Denied", hasCameraPermission)
-            StatusRow("ARCore Runtime", arSupport.toString(), arSupport is ArSupportStatus.SupportedInstalled)
-            StatusRow("YOLOv8n-Pose v2 TFLite", if (modelReady) "Loaded (12.2 MB NCHW)" else "Missing", modelReady)
-        }
-
-        AppCard {
-            SectionTitleBar(
-                eyebrow = "F1 Camera Calibration",
-                title = "OpenCV Intrinsics & Sanity"
-            )
-            Text(
-                "Chessboard RMS (${calib.validImagesCount} images): %.4f px (<= 0.60 px PASS)".format(calib.rmsErrorPx),
-                style = MaterialTheme.typography.bodySmall,
-                color = BoxMeasureColors.SuccessText,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                "Matrix (640\u00D7480 ref): fx=%.1f, fy=%.1f, cx=%.1f, cy=%.1f".format(calib.fx, calib.fy, calib.cx, calib.cy),
-                style = MaterialTheme.typography.bodySmall,
-                color = BoxMeasureColors.SlateBody
-            )
-            Text(
-                "Distortion [k1,k2,p1,p2,k3]: [%.4f, %.4f, %.4f, %.4f, %.4f]".format(
-                    calib.distCoeffs[0], calib.distCoeffs[1], calib.distCoeffs[2], calib.distCoeffs[3], calib.distCoeffs[4]
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = BoxMeasureColors.SlateMuted
-            )
-            Text(
-                "Objectron Sanity: Book %.2f px | Cereal %.2f px (< 5 px PASS)".format(calib.objectronBookReprojPx, calib.objectronCerealReprojPx),
-                style = MaterialTheme.typography.bodySmall,
-                color = BoxMeasureColors.SlateBody
-            )
-            if (sanity != null) {
-                Text(
-                    "Live Phone ARCore Intrinsics (${sanity.widthPx}\u00D7${sanity.heightPx}): fx=%.1f, fy=%.1f, FOV=%.1f\u00B0\u00D7%.1f\u00B0 (%s)".format(
-                        sanity.fx, sanity.fy, sanity.hFovDeg, sanity.vFovDeg, if (sanity.isPlausible) "PASS" else "WARN"
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BoxMeasureColors.PrimaryBlue,
-                    fontWeight = FontWeight.Medium
-                )
-            } else {
-                Text(
-                    "Live Sensor Check: Open AR Scan tab to read active camera intrinsics.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BoxMeasureColors.SlateMuted
-                )
-            }
-        }
-
-        AppCard {
-            SectionTitleBar(
-                eyebrow = "Validated Model Benchmarks",
-                title = "YOLOv8n-Pose v2 Quantitative Summary"
-            )
-            Text(
-                "Method A (Multi-View VIO): 0.895 cm Mean AE (0.74 cm median, 46/50 accepted), Mean 3D IoU = 0.6248 (PASS).",
-                style = MaterialTheme.typography.bodySmall,
-                color = BoxMeasureColors.SlateBody
-            )
-            Text(
-                "Method B (Single-View Plane): 3.046 cm Mean AE, Mean 3D IoU = 0.2965 (50/50 accepted).",
-                style = MaterialTheme.typography.bodySmall,
-                color = BoxMeasureColors.SlateMuted
-            )
-        }
-
-        AppCard {
-            SectionTitleBar(
-                eyebrow = "Pipeline Architecture",
-                title = "F2 \u2013 F6 Metrology & Billing"
-            )
-            Text("F2 Detection: Learned 8-corner TFLite Pose vs Classical Sobel contour comparison.", style = MaterialTheme.typography.bodySmall, color = BoxMeasureColors.SlateBody)
-            Text("F3 Method A: Multi-view ARCore VIO 8-corner ray triangulation + 9-DOF cuboid refinement (>= 5 cm baseline).", style = MaterialTheme.typography.bodySmall, color = BoxMeasureColors.SlateBody)
-            Text("F4 Method B: Single-view ARCore horizontal plane / Depth API quick 3D cuboid fit.", style = MaterialTheme.typography.bodySmall, color = BoxMeasureColors.SlateBody)
-            Text("F5 Billing: Volumetric Weight = (L \u00D7 W \u00D7 H) / 5000 kg | Billable = max(Actual, Volumetric).", style = MaterialTheme.typography.bodySmall, color = BoxMeasureColors.SlateBody)
-            Text("Video Test: Offline MediaMetadataRetriever keyframe extractor + Quality Gate + 3D ratio + optional Known Edge scale.", style = MaterialTheme.typography.bodySmall, color = BoxMeasureColors.SlateBody)
         }
     }
 }

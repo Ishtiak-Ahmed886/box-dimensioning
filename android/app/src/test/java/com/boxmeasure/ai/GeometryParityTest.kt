@@ -1209,4 +1209,55 @@ class GeometryParityTest {
         assertNotNull(rolledEval.fitResult)
         assertTrue("Expected low RMS for 45-deg rolled cuboid", rolledEval.fitResult!!.reprojectionRmsPx < 10f)
     }
+
+    @Test
+    fun appSettingsConfigureQualityGateBaselineBlurAndDivisor() {
+        val strictSettings = com.boxmeasure.ai.common.AppSettings(
+            volumetricDivisor = 4000f,
+            minBlurScore = 20.0f,
+            minBaselineCm = 10.0f,
+            minClassConfidence = 0.70f,
+            preferredCaptureMode = "METHOD_A",
+            autoSaveHistory = true,
+            showLiveClassicalF2 = true
+        )
+        val gate = strictSettings.toQualityGate()
+        val w = 640
+        val h = 480
+        val videoPose = com.boxmeasure.ai.video.OfflineVideoProcessor.buildScaledVideoPose(w, h, 1_000_000_000L)
+        val vertsWorld = CuboidGeometry.UNIT_CUBOID_8.map { u ->
+            Vec3(u.x * 0.24f, u.y * 0.16f, -0.55f + u.z * 0.06f)
+        }
+        val corners = vertsWorld.mapIndexed { idx, v ->
+            val pt = CuboidGeometry.projectWorldPoint(v, videoPose)!!
+            Corner2D(idx, pt.x, pt.y, 0.90f, false)
+        }
+        val det = DetectionResult(
+            category = ObjectCategory.BOOK,
+            classConfidence = 0.85f,
+            bboxLeft = corners.minOf { it.x },
+            bboxTop = corners.minOf { it.y },
+            bboxRight = corners.maxOf { it.x },
+            bboxBottom = corners.maxOf { it.y },
+            corners = corners
+        )
+
+        // Blur 14 passes default (8.0) but fails custom strict threshold (20.0)
+        val strictEval = com.boxmeasure.ai.video.OfflineVideoProcessor.evaluateVideoFrame(
+            0, 200L, w, h, blurScore = 14f, latencyMs = 15L, detection = det, qualityGate = gate
+        )
+        assertFalse(strictEval.qualityReport.accepted)
+        assertEquals(com.boxmeasure.ai.common.QualityReason.FRAME_TOO_BLURRY, strictEval.qualityReport.reason)
+
+        // Sharp frame with custom divisor 4000 calculates F5 volumetric weight accurately
+        val sharpEval = com.boxmeasure.ai.video.OfflineVideoProcessor.evaluateVideoFrame(
+            1, 400L, w, h, blurScore = 40f, latencyMs = 15L, detection = det, qualityGate = gate
+        )
+        assertTrue(sharpEval.qualityReport.accepted)
+        val rep = com.boxmeasure.ai.video.OfflineVideoProcessor.summarizeVideoFrames(
+            "custom_div_test.mp4", 1000L, w, h, listOf(sharpEval), volumetricDivisor = 4000f
+        )
+        assertNotNull(rep.bestResult)
+        assertEquals(rep.bestResult!!.volumeCm3 / 4000f, rep.bestResult!!.volumetricWeightKg, 1e-3f)
+    }
 }

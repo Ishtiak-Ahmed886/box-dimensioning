@@ -43,5 +43,6 @@ android/keystore.properties
 *.jks
 *.keystore
 !android/app/src/androidTest/assets/fixtures/*.jpg
+!android/app/src/main/assets/visuals/*.jpg
 *.iml
 

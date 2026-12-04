@@ -30,7 +30,9 @@ data class TrackedObservation(
 class MetricMeasurementEngine(
     private val qualityGate: QualityGate = QualityGate(),
     private val maxObservationSpanNs: Long = 15_000_000_000L,
-    private val maxPoseJumpMeters: Float = 2.0f
+    private val maxPoseJumpMeters: Float = 2.0f,
+    private val volumetricDivisor: Float = 5000f,
+    private val minBaselineMeters: Float = 0.05f
 ) {
     fun computeBaselineMeters(observations: List<TrackedObservation>): Float {
         if (observations.size < 2) return 0f
@@ -58,7 +60,7 @@ class MetricMeasurementEngine(
         if (!latest.pose.hasMetricScale) {
             return rejectedResult(latest, baseline, QualityReason.SCALE_UNAVAILABLE)
         }
-        if (observations.size < 2 || baseline < 0.05f) {
+        if (observations.size < 2 || baseline < minBaselineMeters) {
             return rejectedResult(latest, baseline, QualityReason.INSUFFICIENT_BASELINE)
         }
 
@@ -119,7 +121,7 @@ class MetricMeasurementEngine(
 
         val (lCm, wCm, hCm) = CuboidGeometry.dimensionsCmFromVertices(reconstructedVerticesWorld)
         val volumeCm3 = CuboidGeometry.computeVolumeCm3(lCm, wCm, hCm)
-        val volWeightKg = CuboidGeometry.computeVolumetricWeightKg(lCm, wCm, hCm)
+        val volWeightKg = CuboidGeometry.computeVolumetricWeightKg(lCm, wCm, hCm, volumetricDivisor)
         val uncertaintyCm = (fitResidualMeters * 100f) * sqrt(3f)
 
         val report = qualityGate.evaluate(
@@ -226,7 +228,7 @@ class MetricMeasurementEngine(
 
         val (lCm, wCm, hCm) = CuboidGeometry.dimensionsCmFromVertices(fit.verticesWorld)
         val volumeCm3 = CuboidGeometry.computeVolumeCm3(lCm, wCm, hCm)
-        val volWeightKg = CuboidGeometry.computeVolumetricWeightKg(lCm, wCm, hCm)
+        val volWeightKg = CuboidGeometry.computeVolumetricWeightKg(lCm, wCm, hCm, volumetricDivisor)
         val uncertaintyCm = (fit.metricResidualMeters * 100f) * sqrt(3f)
         val visCount = CuboidGeometry.countVisibleCorners(
             observation.detection.corners,

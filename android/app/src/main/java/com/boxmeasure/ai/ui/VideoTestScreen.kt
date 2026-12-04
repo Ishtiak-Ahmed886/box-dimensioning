@@ -48,11 +48,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.boxmeasure.ai.common.AppSettings
 import com.boxmeasure.ai.common.DetectionResult
 import com.boxmeasure.ai.common.MeasurementResult
 import com.boxmeasure.ai.detection.OnDeviceBoxDetector
@@ -72,6 +74,7 @@ import java.io.File
 internal fun VideoTestScreen(
     detector: OnDeviceBoxDetector,
     report: VideoAnalysisReport?,
+    settings: AppSettings = AppSettings(),
     onReportUpdated: (VideoAnalysisReport?) -> Unit,
     onSaveMeasurement: (MeasurementResult) -> Unit
 ) {
@@ -89,9 +92,10 @@ internal fun VideoTestScreen(
     var manualScaleFactor by remember(report) { mutableFloatStateOf(1f) }
     var actualWeightInput by remember(report) { mutableStateOf("") }
     var wireframeOnly by remember { mutableStateOf(false) }
-    var showRawPoseCorners by remember(report) { mutableStateOf(true) }
+    var overlayMode by remember(report) { mutableIntStateOf(if (settings.showLiveClassicalF2) 2 else 0) }
+    var showRawJson by remember(report) { mutableStateOf(false) }
     var resetViewerCounter by remember { mutableIntStateOf(0) }
-    var savedFeedback by remember(report?.bestResult?.id) { mutableStateOf(report?.isAccepted == true) }
+    var savedFeedback by remember(report?.bestResult?.id) { mutableStateOf(report?.isAccepted == true && settings.autoSaveHistory) }
     var exportStatus by remember(report) { mutableStateOf<Pair<Boolean, String>?>(null) }
 
     LaunchedEffect(report) {
@@ -115,7 +119,7 @@ internal fun VideoTestScreen(
             isAnalyzing = false
             res.onSuccess { rep ->
                 val baseRes = rep.bestResult
-                if (baseRes != null && rep.isAccepted) {
+                if (baseRes != null && rep.isAccepted && settings.autoSaveHistory) {
                     val persistedBest = withContext(Dispatchers.IO) {
                         val permPath = OfflineVideoProcessor.persistPreviewForSavedScan(
                             context = context,
@@ -147,6 +151,8 @@ internal fun VideoTestScreen(
                     uri = uri,
                     detector = detector,
                     targetSamples = 8,
+                    qualityGate = settings.toQualityGate(),
+                    volumetricDivisor = settings.volumetricDivisor,
                     onProgress = progressCb
                 )
             }
@@ -219,6 +225,8 @@ internal fun VideoTestScreen(
                                             preset = preset,
                                             detector = detector,
                                             targetSamples = 8,
+                                            qualityGate = settings.toQualityGate(),
+                                            volumetricDivisor = settings.volumetricDivisor,
                                             onProgress = progressCb
                                         )
                                     }
@@ -434,37 +442,57 @@ internal fun VideoTestScreen(
                     if (frameBitmap != null) {
                         val hasRawCorners = activeFrame.detection?.corners?.size == 8
                         val has3dFitCorners = activeFrame.qualityReport.accepted && activeFrame.reprojectedCorners2d.size == 8
-                        if (hasRawCorners && has3dFitCorners) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        val hasClassical = activeFrame.detectorComparison?.classicalDetected == true
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Surface(
+                                onClick = { overlayMode = 0 },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (overlayMode == 0) BoxMeasureColors.PrimaryBlue else BoxMeasureColors.CardSubtle,
+                                modifier = Modifier.weight(1f)
                             ) {
+                                Text(
+                                    "8-Corner Pose",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    color = if (overlayMode == 0) Color.White else BoxMeasureColors.SlateDark,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
+                                )
+                            }
+                            if (has3dFitCorners) {
                                 Surface(
-                                    onClick = { showRawPoseCorners = true },
+                                    onClick = { overlayMode = 1 },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (showRawPoseCorners) BoxMeasureColors.PrimaryBlue else BoxMeasureColors.CardSubtle,
+                                    color = if (overlayMode == 1) BoxMeasureColors.PrimaryBlue else BoxMeasureColors.CardSubtle,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
-                                        "8-Corner Pose Draw",
-                                        fontSize = 11.sp,
+                                        "3D Fit",
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (showRawPoseCorners) Color.White else BoxMeasureColors.SlateDark,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                        maxLines = 1,
+                                        color = if (overlayMode == 1) Color.White else BoxMeasureColors.SlateDark,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
                                     )
                                 }
+                            }
+                            if (hasClassical) {
                                 Surface(
-                                    onClick = { showRawPoseCorners = false },
+                                    onClick = { overlayMode = 2 },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (!showRawPoseCorners) BoxMeasureColors.PrimaryBlue else BoxMeasureColors.CardSubtle,
+                                    color = if (overlayMode == 2) Color(0xFFD97706) else BoxMeasureColors.CardSubtle,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
-                                        "3D Perspective Fit",
-                                        fontSize = 11.sp,
+                                        "F2 Classical",
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (!showRawPoseCorners) Color.White else BoxMeasureColors.SlateDark,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                        maxLines = 1,
+                                        color = if (overlayMode == 2) Color.White else BoxMeasureColors.SlateDark,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
                                     )
                                 }
                             }
@@ -487,29 +515,34 @@ internal fun VideoTestScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                             val cornersToDraw = when {
-                                showRawPoseCorners && hasRawCorners -> activeFrame.detection!!.corners
+                                overlayMode == 1 && has3dFitCorners -> activeFrame.reprojectedCorners2d
+                                hasRawCorners -> activeFrame.detection!!.corners
                                 has3dFitCorners -> activeFrame.reprojectedCorners2d
                                 else -> activeFrame.detection?.corners ?: emptyList()
                             }
-                            if (cornersToDraw.size == 8) {
+                            val classicalToDraw = if (overlayMode == 2) activeFrame.detectorComparison else null
+                            if (cornersToDraw.size == 8 || classicalToDraw != null) {
                                 WireframeOverlay(
-                                    detection = DetectionResult(
-                                        category = activeFrame.category,
-                                        classConfidence = activeFrame.classConfidence,
-                                        bboxLeft = 0f,
-                                        bboxTop = 0f,
-                                        bboxRight = imgW.toFloat(),
-                                        bboxBottom = imgH.toFloat(),
-                                        corners = cornersToDraw
-                                    ),
+                                    detection = if (cornersToDraw.size == 8) {
+                                        DetectionResult(
+                                            category = activeFrame.category,
+                                            classConfidence = activeFrame.classConfidence,
+                                            bboxLeft = 0f,
+                                            bboxTop = 0f,
+                                            bboxRight = imgW.toFloat(),
+                                            bboxBottom = imgH.toFloat(),
+                                            corners = cornersToDraw
+                                        )
+                                    } else null,
                                     imageWidth = imgW,
                                     imageHeight = imgH,
                                     overrideEdgeColor = when {
                                         !activeFrame.qualityReport.accepted -> Color(0xFFF59E0B)
-                                        showRawPoseCorners -> Color(0xFF22D3EE)
-                                        else -> Color(0xFF60A5FA)
+                                        overlayMode == 1 -> Color(0xFF60A5FA)
+                                        else -> Color(0xFF22D3EE)
                                     },
                                     strokeWidthPx = 4.5f,
+                                    classicalComparison = classicalToDraw,
                                     modifier = Modifier.matchParentSize()
                                 )
                             }
@@ -518,7 +551,11 @@ internal fun VideoTestScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 color = Color(0xBF0F172A)
                             ) {
-                                val modeTag = if (showRawPoseCorners && hasRawCorners) "8-Corner Pose" else "3D Fit"
+                                val modeTag = when (overlayMode) {
+                                    1 -> "3D Fit"
+                                    2 -> "F2 Sobel + Pose"
+                                    else -> "8-Corner Pose"
+                                }
                                 val badgeLabel = if (activeFrame.qualityReport.accepted) {
                                     "${activeFrame.category} ${(activeFrame.classConfidence * 100).toInt()}% \u00B7 $modeTag"
                                 } else {
@@ -599,7 +636,12 @@ internal fun VideoTestScreen(
                 val scaledWidth = baseRes.widthCm * manualScaleFactor
                 val scaledHeight = baseRes.heightCm * manualScaleFactor
                 val scaledVolume = CuboidGeometry.computeVolumeCm3(scaledLength, scaledWidth, scaledHeight)
-                val scaledVw = CuboidGeometry.computeVolumetricWeightKg(scaledLength, scaledWidth, scaledHeight)
+                val scaledVw = CuboidGeometry.computeVolumetricWeightKg(
+                    scaledLength,
+                    scaledWidth,
+                    scaledHeight,
+                    divisor = settings.volumetricDivisor
+                )
                 val actualKg = actualWeightInput.toFloatOrNull()?.takeIf { it > 0f }
                 val billableKg = CuboidGeometry.computeBillableWeightKg(scaledVw, actualKg)
                 val hasKnownEdgeScale = manualScaleFactor != 1f
@@ -733,7 +775,7 @@ internal fun VideoTestScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MetricValueTile("VOLUME", "$prefix%,.0f cm\u00B3".format(scaledVolume), Modifier.weight(1f))
                         MetricValueTile(
-                            "VOL. WEIGHT (F5)",
+                            "VOL. WT (/${settings.volumetricDivisor.toInt()})",
                             "$prefix%.2f kg".format(scaledVw),
                             Modifier.weight(1f),
                             valueColor = BoxMeasureColors.PrimaryBlue
@@ -795,6 +837,29 @@ internal fun VideoTestScreen(
                             shape = RoundedCornerShape(24.dp),
                             onClick = { csvLauncher.launch("video_boxmeasure_${effectiveResult.id}.csv") }
                         ) { Text("CSV", maxLines = 1) }
+                    }
+
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        onClick = { showRawJson = !showRawJson }
+                    ) {
+                        Text(if (showRawJson) "Hide Raw F6 JSON Output" else "Inspect Raw F6 JSON Output", fontSize = 12.sp)
+                    }
+                    if (showRawJson) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = BoxMeasureColors.SlateDark,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = JsonExporter.toJson(effectiveResult),
+                                color = Color(0xFFE2E8F0),
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
                     }
                 }
             }

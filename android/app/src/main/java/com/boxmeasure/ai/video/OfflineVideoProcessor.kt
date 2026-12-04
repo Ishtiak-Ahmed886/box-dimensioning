@@ -343,7 +343,8 @@ object OfflineVideoProcessor {
         durationMs: Long,
         videoWidth: Int,
         videoHeight: Int,
-        evaluated: List<EvaluatedVideoFrame>
+        evaluated: List<EvaluatedVideoFrame>,
+        volumetricDivisor: Float = 5000f
     ): VideoAnalysisReport {
         val acceptedFrames = evaluated.filter { it.qualityReport.accepted && it.fitResult != null && it.detection != null }
         val acceptedCount = acceptedFrames.size
@@ -423,7 +424,7 @@ object OfflineVideoProcessor {
             val wCm = lCm * ratio.second
             val hCm = lCm * ratio.third
             val volumeCm3 = CuboidGeometry.computeVolumeCm3(lCm, wCm, hCm)
-            val volWeightKg = CuboidGeometry.computeVolumetricWeightKg(lCm, wCm, hCm)
+            val volWeightKg = CuboidGeometry.computeVolumetricWeightKg(lCm, wCm, hCm, volumetricDivisor)
             val visCount = CuboidGeometry.countVisibleCorners(det.corners, bestFrame.width, bestFrame.height)
             MeasurementResult(
                 id = UUID.randomUUID().toString(),
@@ -503,6 +504,8 @@ object OfflineVideoProcessor {
         preset: BundledTestPreset,
         detector: OnDeviceBoxDetector,
         targetSamples: Int = 8,
+        qualityGate: QualityGate = QualityGate(),
+        volumetricDivisor: Float = 5000f,
         onProgress: (completed: Int, total: Int, statusHint: String?) -> Unit = { _, _, _ -> }
     ): Result<VideoAnalysisReport> = withContext(Dispatchers.IO) {
         runCatching {
@@ -521,6 +524,8 @@ object OfflineVideoProcessor {
                     detector = detector,
                     sourceLabel = preset.title,
                     targetSamples = targetSamples,
+                    qualityGate = qualityGate,
+                    volumetricDivisor = volumetricDivisor,
                     onProgress = onProgress
                 ) { retriever ->
                     retriever.setDataSource(videoFile.absolutePath)
@@ -536,12 +541,16 @@ object OfflineVideoProcessor {
         detector: OnDeviceBoxDetector,
         sourceLabel: String = resolveDisplayName(context, uri),
         targetSamples: Int = 8,
+        qualityGate: QualityGate = QualityGate(),
+        volumetricDivisor: Float = 5000f,
         onProgress: (completed: Int, total: Int, statusHint: String?) -> Unit = { _, _, _ -> }
     ): Result<VideoAnalysisReport> = analyzeWithDataSource(
         context = context,
         detector = detector,
         sourceLabel = sourceLabel,
         targetSamples = targetSamples,
+        qualityGate = qualityGate,
+        volumetricDivisor = volumetricDivisor,
         onProgress = onProgress
     ) { retriever ->
         retriever.setDataSource(context, uri)
@@ -552,6 +561,8 @@ object OfflineVideoProcessor {
         detector: OnDeviceBoxDetector,
         sourceLabel: String,
         targetSamples: Int,
+        qualityGate: QualityGate,
+        volumetricDivisor: Float,
         onProgress: (completed: Int, total: Int, statusHint: String?) -> Unit,
         bindSource: (MediaMetadataRetriever) -> Unit
     ): Result<VideoAnalysisReport> = withContext(Dispatchers.IO) {
@@ -570,7 +581,6 @@ object OfflineVideoProcessor {
             pruneOldPreviewDirs(rootCache, keepMax = 4)
             val sessionDir = File(rootCache, UUID.randomUUID().toString()).apply { mkdirs() }
 
-            val qualityGate = QualityGate()
             val evaluated = mutableListOf<EvaluatedVideoFrame>()
             var resolvedW = rawW
             var resolvedH = rawH
@@ -648,7 +658,8 @@ object OfflineVideoProcessor {
                     durationMs = durationMs,
                     videoWidth = resolvedW,
                     videoHeight = resolvedH,
-                    evaluated = evaluated
+                    evaluated = evaluated,
+                    volumetricDivisor = volumetricDivisor
                 )
             )
         } catch (t: Throwable) {

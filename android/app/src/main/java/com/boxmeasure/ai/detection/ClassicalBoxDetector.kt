@@ -149,7 +149,11 @@ object ClassicalBoxDetector {
             classicalBboxHeightPx = max(0, cRes.bboxBottom - cRes.bboxTop),
             classicalMeanCornerDeltaPx = meanDeltaPx,
             classicalLatencyMs = cRes.latencyMs,
-            summaryNote = note
+            summaryNote = note,
+            classicalBboxLeft = cRes.bboxLeft,
+            classicalBboxTop = cRes.bboxTop,
+            classicalBboxRight = cRes.bboxRight,
+            classicalBboxBottom = cRes.bboxBottom
         )
     }
 }
