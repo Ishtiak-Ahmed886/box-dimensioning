@@ -63,7 +63,9 @@ import com.boxmeasure.ai.video.OfflineVideoProcessor
 import com.boxmeasure.ai.video.VideoAnalysisReport
 import com.boxmeasure.ai.visualization.Cuboid3DViewer
 import com.boxmeasure.ai.visualization.WireframeOverlay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
@@ -89,7 +91,7 @@ internal fun VideoTestScreen(
     var wireframeOnly by remember { mutableStateOf(false) }
     var showRawPoseCorners by remember(report) { mutableStateOf(true) }
     var resetViewerCounter by remember { mutableIntStateOf(0) }
-    var savedFeedback by remember(report) { mutableStateOf(false) }
+    var savedFeedback by remember(report?.bestResult?.id) { mutableStateOf(report?.isAccepted == true) }
     var exportStatus by remember(report) { mutableStateOf<Pair<Boolean, String>?>(null) }
 
     LaunchedEffect(report) {
@@ -112,8 +114,25 @@ internal fun VideoTestScreen(
             }
             isAnalyzing = false
             res.onSuccess { rep ->
-                onReportUpdated(rep)
-                selectedFrameIdx = rep.bestFrameIndex
+                val baseRes = rep.bestResult
+                if (baseRes != null && rep.isAccepted) {
+                    val persistedBest = withContext(Dispatchers.IO) {
+                        val permPath = OfflineVideoProcessor.persistPreviewForSavedScan(
+                            context = context,
+                            sourcePath = baseRes.previewImagePath,
+                            scanId = baseRes.id
+                        )
+                        baseRes.copy(previewImagePath = permPath ?: baseRes.previewImagePath)
+                    }
+                    val finalRep = rep.copy(bestResult = persistedBest)
+                    onReportUpdated(finalRep)
+                    onSaveMeasurement(persistedBest)
+                    savedFeedback = true
+                    selectedFrameIdx = finalRep.bestFrameIndex
+                } else {
+                    onReportUpdated(rep)
+                    selectedFrameIdx = rep.bestFrameIndex
+                }
             }.onFailure { err ->
                 errorMsg = err.message ?: "Failed to decode video."
             }
@@ -305,7 +324,7 @@ internal fun VideoTestScreen(
                     title = "${report.dominantCategory} \u00B7 ${report.acceptedCount}/${report.frames.size} Frames Passed",
                     trailing = {
                         StatusChipPill(
-                            text = if (report.isAccepted) "ACCEPTED" else "REJECTED",
+                            text = if (report.isAccepted) "ACCEPTED \u00B7 SAVED" else "REJECTED",
                             bgColor = if (report.isAccepted) BoxMeasureColors.SuccessBg else BoxMeasureColors.ErrorBg,
                             textColor = if (report.isAccepted) BoxMeasureColors.SuccessText else BoxMeasureColors.ErrorText
                         )
@@ -595,6 +614,13 @@ internal fun VideoTestScreen(
                     billableWeightKg = billableKg,
                     scaleSource = activeScaleSrc
                 )
+
+                LaunchedEffect(baseRes.id, manualScaleFactor, actualKg) {
+                    if (manualScaleFactor != 1f || actualKg != baseRes.actualWeightKg) {
+                        onSaveMeasurement(effectiveResult)
+                        savedFeedback = true
+                    }
+                }
 
                 val jsonLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
                     if (uri != null) {

@@ -203,7 +203,7 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
     var latestSensorSize by remember { mutableStateOf(640 to 480) }
 
     val saveMeasurementToRoom: (MeasurementResult) -> Unit = { r ->
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             db.scanDao().insert(
                 ScanEntity(
                     id = r.id,
@@ -424,7 +424,12 @@ fun BoxMeasureApp(hasCameraPermission: Boolean, onRequestPermission: () -> Unit)
                                 },
                                 onOpenHistory = { currentScreen = Screen.History },
                                 onBackHome = { currentScreen = Screen.Home },
-                                onMeasured = { res -> currentScreen = Screen.Result(res) }
+                                onMeasured = { res ->
+                                    if (res.qualityReport.accepted) {
+                                        saveMeasurementToRoom(res)
+                                    }
+                                    currentScreen = Screen.Result(res)
+                                }
                             )
                         }
                     }
@@ -1665,14 +1670,14 @@ private fun ResultScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    var knownEdgeInput by remember { mutableStateOf("") }
-    var manualScaleFactor by remember { mutableStateOf(1f) }
-    var actualWeightInput by remember { mutableStateOf(result.actualWeightKg?.toString() ?: "") }
-    var savedFeedback by remember { mutableStateOf(false) }
-    var wireframeOnly by remember { mutableStateOf(false) }
-    var resetViewerCounter by remember { mutableStateOf(0) }
-    var showPhotoOverlay by remember { mutableStateOf(false) }
-    var exportStatus by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var knownEdgeInput by remember(result.id) { mutableStateOf("") }
+    var manualScaleFactor by remember(result.id) { mutableStateOf(1f) }
+    var actualWeightInput by remember(result.id) { mutableStateOf(result.actualWeightKg?.toString() ?: "") }
+    var savedFeedback by remember(result.id) { mutableStateOf(result.qualityReport.accepted) }
+    var wireframeOnly by remember(result.id) { mutableStateOf(false) }
+    var resetViewerCounter by remember(result.id) { mutableIntStateOf(0) }
+    var showPhotoOverlay by remember(result.id) { mutableStateOf(false) }
+    var exportStatus by remember(result.id) { mutableStateOf<Pair<Boolean, String>?>(null) }
 
     val scaledLength = result.lengthCm * manualScaleFactor
     val scaledWidth = result.widthCm * manualScaleFactor
@@ -1692,6 +1697,13 @@ private fun ResultScreen(
         billableWeightKg = billableWeightKg,
         scaleSource = activeScaleSource
     )
+
+    androidx.compose.runtime.LaunchedEffect(result.id, manualScaleFactor, actualWeightKg) {
+        if (result.qualityReport.accepted && (manualScaleFactor != 1f || actualWeightKg != result.actualWeightKg)) {
+            onSave(effectiveResult)
+            savedFeedback = true
+        }
+    }
 
     val jsonLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
@@ -1746,6 +1758,14 @@ private fun ResultScreen(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
+                    if (savedFeedback) {
+                        Spacer(Modifier.height(4.dp))
+                        StatusChipPill(
+                            text = "SAVED TO HISTORY \u2713",
+                            bgColor = BoxMeasureColors.SuccessBg,
+                            textColor = BoxMeasureColors.SuccessText
+                        )
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Surface(
@@ -2042,6 +2062,17 @@ private fun ResultScreen(
                     OutlinedButton(modifier = Modifier.weight(1f), onClick = { csvLauncher.launch("boxmeasure_${result.id}.csv") }) {
                         Text("CSV")
                     }
+                }
+            } else {
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    onClick = {
+                        onSave(effectiveResult)
+                        savedFeedback = true
+                    }
+                ) {
+                    Text(if (savedFeedback) "Logged Rejected Scan \u2713" else "Save Rejected Attempt to History")
                 }
             }
             Button(

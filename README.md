@@ -25,7 +25,7 @@
 
 > **Direct Signed APK Download:**
 > 👉 **[BoxMeasure-AI-v2.0.0.apk (46.1 MB · v2 Signed Release)](https://github.com/Ishtiak-Ahmed886/box-dimensioning/releases/latest/download/BoxMeasure-AI-v2.0.0.apk)**
-> SHA-256: `A55D4C0D31DFC13E04C4CC9CF4EF398F45D8A132C81ACC0E6EE7CDFD1ED57AEC`
+> SHA-256: `449B1F675F38D55EE9BEBA09865BFBB9EBFE22AF937F790BA5BEE3B5077DF45B`
 
 ### Quick Start in 3 Steps
 1. **Install on Android (`7.0+` / API 24+):** Download `BoxMeasure-AI-v2.0.0.apk` on your phone and install it (**100% offline** — only `CAMERA` permission is declared; zero `INTERNET` permission).
