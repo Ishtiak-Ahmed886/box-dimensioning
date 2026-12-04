@@ -36,17 +36,18 @@ def test_billable_weight_greater_of_actual_and_volumetric():
     assert np.isclose(compute_billable_weight(vw, 2.5), 2.5)
 
 
-def test_existing_checkpoint_is_honestly_single_class():
+def test_trained_checkpoint_is_multiclass_and_legacy_staging_rejected():
     weights = os.path.join("models", "custom_box_corner_pose.pt")
-    assert os.path.isfile(weights)
+    legacy_weights = os.path.join("models", "custom_box_yolo.pt")
+    assert os.path.isfile(weights) and os.path.isfile(legacy_weights)
     from ultralytics import YOLO
     import pytest
     from box_dimensioning.train.export_mobile_model import export_pose_model
 
     model = YOLO(weights)
-    assert model.names == {0: "box"}
+    assert model.names == {0: "book", 1: "cereal_box", 2: "other_object"}
     with pytest.raises(ValueError, match="non-multiclass"):
-        export_pose_model(weights_path=weights, export_format="tflite", stage_android_asset=True)
+        export_pose_model(weights_path=legacy_weights, export_format="tflite", stage_android_asset=True)
 
 
 def test_150_train_and_50_untouched_test_manifests_leakage_free():

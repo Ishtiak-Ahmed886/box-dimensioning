@@ -13,10 +13,16 @@ object JsonExporter {
     private val json = Json {
         prettyPrint = true
         encodeDefaults = true
+        allowSpecialFloatingPointValues = true
     }
     private val compactJson = Json {
         prettyPrint = false
         encodeDefaults = true
+        allowSpecialFloatingPointValues = true
+    }
+    private val lenientJson = Json {
+        ignoreUnknownKeys = true
+        allowSpecialFloatingPointValues = true
     }
 
     const val CSV_HEADER =
@@ -25,6 +31,10 @@ object JsonExporter {
     fun encodeQualityFlags(report: QualityReport): String = compactJson.encodeToString(report)
 
     fun toJson(result: MeasurementResult): String = json.encodeToString(result)
+
+    fun decodeMeasurementResultOrNull(rawJson: String): MeasurementResult? = runCatching {
+        lenientJson.decodeFromString<MeasurementResult>(rawJson)
+    }.getOrNull()
 
     fun escapeCsvField(value: String?): String {
         val raw = value ?: ""
@@ -54,25 +64,32 @@ object JsonExporter {
         return "$CSV_HEADER\n$row\n"
     }
 
-    fun toCsv(scan: ScanEntity): String {
-        val row = listOf(
-            scan.id,
-            scan.timestampMs.toString(),
-            scan.category,
-            String.format(Locale.US, "%.2f", scan.lengthCm),
-            String.format(Locale.US, "%.2f", scan.widthCm),
-            String.format(Locale.US, "%.2f", scan.heightCm),
-            String.format(Locale.US, "%.1f", scan.volumeCm3),
-            String.format(Locale.US, "%.4f", scan.volumetricWeightKg),
-            scan.actualWeightKg?.let { String.format(Locale.US, "%.4f", it) } ?: "UNKNOWN",
-            scan.billableWeightKg?.let { String.format(Locale.US, "%.4f", it) } ?: "UNKNOWN",
-            scan.measurementMethod,
-            String.format(Locale.US, "%.2f", scan.classConfidence),
-            scan.qualityAccepted.toString(),
-            scan.qualityReason,
-            scan.qualityFlags
-        ).joinToString(",") { escapeCsvField(it) }
-        return "$CSV_HEADER\n$row\n"
+    private fun scanToCsvRow(scan: ScanEntity): String = listOf(
+        scan.id,
+        scan.timestampMs.toString(),
+        scan.category,
+        String.format(Locale.US, "%.2f", scan.lengthCm),
+        String.format(Locale.US, "%.2f", scan.widthCm),
+        String.format(Locale.US, "%.2f", scan.heightCm),
+        String.format(Locale.US, "%.1f", scan.volumeCm3),
+        String.format(Locale.US, "%.4f", scan.volumetricWeightKg),
+        scan.actualWeightKg?.let { String.format(Locale.US, "%.4f", it) } ?: "UNKNOWN",
+        scan.billableWeightKg?.let { String.format(Locale.US, "%.4f", it) } ?: "UNKNOWN",
+        scan.measurementMethod,
+        String.format(Locale.US, "%.2f", scan.classConfidence),
+        scan.qualityAccepted.toString(),
+        scan.qualityReason,
+        scan.qualityFlags
+    ).joinToString(",") { escapeCsvField(it) }
+
+    fun toCsv(scan: ScanEntity): String = "$CSV_HEADER\n${scanToCsvRow(scan)}\n"
+
+    fun toBatchCsv(scans: List<ScanEntity>): String {
+        if (scans.isEmpty()) return "$CSV_HEADER\n"
+        return buildString {
+            append(CSV_HEADER).append('\n')
+            scans.forEach { append(scanToCsvRow(it)).append('\n') }
+        }
     }
 
     fun writeTextToUri(context: Context, uri: Uri, content: String): Result<Unit> = runCatching {

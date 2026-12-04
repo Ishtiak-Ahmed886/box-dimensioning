@@ -2,6 +2,7 @@
 Extracts >1000 annotated samples with 8 corner vertices (1-8) and tight bounding boxes.
 """
 
+import itertools
 import os
 import shutil
 import cv2
@@ -9,7 +10,53 @@ import glob
 import random
 import numpy as np
 from typing import Dict, List, Optional, Tuple
+from box_dimensioning.dataset.box_geometry import UNIT_BOX
 from box_dimensioning.dataset.objectron_parser import load_sequence
+
+_UNIT_CORNERS_8 = UNIT_BOX[1:]
+
+
+def _build_cuboid_24_perms() -> List[List[int]]:
+    """Precomputes the 24 proper chiral rotation permutations (det(R) = +1) of UNIT_BOX[1:]."""
+    perms: List[List[int]] = []
+    for axes in itertools.permutations((0, 1, 2)):
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    rot = np.zeros((3, 3), dtype=np.float64)
+                    rot[0, axes[0]] = sx
+                    rot[1, axes[1]] = sy
+                    rot[2, axes[2]] = sz
+                    if round(float(np.linalg.det(rot))) == 1:
+                        rotated = _UNIT_CORNERS_8 @ rot.T
+                        perms.append([
+                            int(np.argmin(np.linalg.norm(_UNIT_CORNERS_8 - rotated[i], axis=1)))
+                            for i in range(8)
+                        ])
+    return perms
+
+
+_CUBOID_24_PERMS = _build_cuboid_24_perms()
+
+
+def canonicalize_view_corners_2d(verts_2d: np.ndarray) -> np.ndarray:
+    """Reorders 8 cuboid vertices via the proper chiral symmetry aligning +X right and +Y up in screen space."""
+    pts = np.asarray(verts_2d, dtype=np.float64)
+    if pts.shape != (8, 2):
+        return pts
+
+    def _score(perm: List[int]) -> float:
+        p = pts[perm]
+        vx = p[4:].mean(axis=0) - p[:4].mean(axis=0)
+        vy = p[[2, 3, 6, 7]].mean(axis=0) - p[[0, 1, 4, 5]].mean(axis=0)
+        nx = float(np.linalg.norm(vx))
+        ny = float(np.linalg.norm(vy))
+        sx = float(vx[0] / nx) if nx > 1e-6 else 0.0
+        sy = float(-vy[1] / ny) if ny > 1e-6 else 0.0
+        return sx + sy
+
+    best_perm = max(_CUBOID_24_PERMS, key=_score)
+    return pts[best_perm]
 
 
 def build_pose_dataset(
@@ -23,6 +70,8 @@ def build_pose_dataset(
     negative_train_ids_file: Optional[str] = None,
     max_frames_per_seq: int = 15,
     clear_existing: bool = False,
+    extra_roots: Optional[List[str]] = None,
+    canonicalize_view_corners: bool = True,
 ) -> Dict[str, object]:
     """Builds 8-Corner Pose dataset split strictly by VIDEO using official train index."""
     random.seed(seed)
@@ -52,13 +101,27 @@ def build_pose_dataset(
                 allowed_ids.update(line.strip().replace("\\", "/") for line in nf if line.strip())
         print(f"Using official train split ({len(allowed_ids)} video IDs) from {train_ids_file}")
 
+    search_roots = [objectron_root] + [r for r in (extra_roots or []) if r and r != objectron_root]
     seq_dirs = []
-    for root, dirs, files in os.walk(objectron_root):
-        if "geometry.pbdata" in files:
-            rel_id = os.path.relpath(root, objectron_root).replace("\\", "/")
-            if allowed_ids is not None and rel_id not in allowed_ids:
-                continue
-            seq_dirs.append((rel_id, root))
+    seen_rel_ids = set()
+    for base_root in search_roots:
+        if not os.path.isdir(base_root):
+            continue
+        for root, dirs, files in os.walk(base_root):
+            if "geometry.pbdata" in files:
+                has_vid = (
+                    ("video.MOV" in files and os.path.getsize(os.path.join(root, "video.MOV")) > 0)
+                    or os.path.isdir(os.path.join(root, "frames"))
+                )
+                rel_id = os.path.relpath(root, base_root).replace("\\", "/")
+                if allowed_ids is not None and rel_id not in allowed_ids:
+                    continue
+                if rel_id in seen_rel_ids:
+                    continue
+                if not has_vid and any(os.path.isdir(os.path.join(alt, rel_id.replace("/", os.sep))) for alt in search_roots if alt != base_root):
+                    continue
+                seen_rel_ids.add(rel_id)
+                seq_dirs.append((rel_id, root))
 
     seq_dirs.sort(key=lambda x: x[0])
     random.shuffle(seq_dirs)
@@ -168,6 +231,8 @@ def build_pose_dataset(
                     if not np.all(np.isfinite(pts_2d)):
                         continue
                     verts_2d = pts_2d[1:9]
+                    if canonicalize_view_corners:
+                        verts_2d = canonicalize_view_corners_2d(verts_2d)
                     x_min, x_max = float(np.min(verts_2d[:, 0])), float(np.max(verts_2d[:, 0]))
                     y_min, y_max = float(np.min(verts_2d[:, 1])), float(np.max(verts_2d[:, 1]))
                     x_min_c, y_min_c = max(0.0, x_min), max(0.0, y_min)
@@ -189,6 +254,21 @@ def build_pose_dataset(
                             else:
                                 kpts.append((float(kx), float(ky), 2))
                         if 0.0 < xc < 1.0 and 0.0 < yc < 1.0 and 0.0 < wn <= 1.0 and 0.0 < hn <= 1.0:
+                            cls_id = 0
+                            if multiclass:
+                                if seq_id.startswith("cereal_box/"):
+                                    cls_id = 1
+                                elif seq_id.startswith("book/"):
+                                    cls_id = 0
+                                else:
+                                    cls_id = 2
+
+                            n_vis_kpts = sum(1 for _, _, v in kpts if v > 0)
+                            is_target_cls = (not multiclass) or cls_id in (0, 1)
+                            # Skip degenerate labels where clamped off-screen box yielded 0 visible corners or saturated bbox
+                            if is_target_cls and (n_vis_kpts == 0 or (wn >= 0.99 and hn >= 0.99 and n_vis_kpts < 4)):
+                                continue
+
                             src_name = f"{seq_id.replace('/', '_')}_{f_idx}"
                             # Downscale proportionally to max_side=960 for fast YOLO I/O (normalized labels unchanged)
                             max_side = max(h_img, w_img)
@@ -200,18 +280,12 @@ def build_pose_dataset(
                             img_path = os.path.join(img_dir, f"{src_name}.jpg")
                             lbl_path = os.path.join(lbl_dir, f"{src_name}.txt")
                             cv2.imwrite(img_path, img_out, [cv2.IMWRITE_JPEG_QUALITY, 90])
-                            kpts_str = " ".join(f"{kx:.6f} {ky:.6f} {v}" for kx, ky, v in kpts)
-                            cls_id = 0
-                            if multiclass:
-                                if seq_id.startswith("cereal_box/"):
-                                    cls_id = 1
-                                elif seq_id.startswith("book/"):
-                                    cls_id = 0
-                                else:
-                                    # Real non-target Objectron categories (e.g. cup/, bottle/, shoe/) have genuine 2D bboxes
-                                    # without fabricating box corners -> set keypoints visibility=0
-                                    cls_id = 2
-                                    kpts_str = " ".join("0.000000 0.000000 0" for _ in range(8))
+                            if cls_id == 2:
+                                # Real non-target Objectron categories (e.g. cup/, bottle/, shoe/) have genuine 2D bboxes
+                                # without fabricating box corners -> set keypoints visibility=0
+                                kpts_str = " ".join("0.000000 0.000000 0" for _ in range(8))
+                            else:
+                                kpts_str = " ".join(f"{kx:.6f} {ky:.6f} {v}" for kx, ky, v in kpts)
                             with open(lbl_path, "w") as lf:
                                 lf.write(f"{cls_id} {xc:.6f} {yc:.6f} {wn:.6f} {hn:.6f} {kpts_str}\n")
                             saved_paths.append((img_path, lbl_path, src_name, cls_id))

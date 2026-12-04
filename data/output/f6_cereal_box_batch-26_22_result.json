@@ -3,66 +3,67 @@
   "status": "ACCEPTED",
   "method": "METHOD_A_MULTIVIEW",
   "dimensions_cm": {
-    "length": 19.78,
-    "width": 12.19,
-    "height": 11.79
+    "length": 20.74,
+    "width": 14.65,
+    "height": 5.44
   },
-  "volumetric_weight_kg": 0.5685,
+  "volumetric_weight_kg": 0.3305,
   "quality_flags": {
     "is_truncated": false,
-    "blur_score": 196.75,
+    "blur_score": 272.27,
     "is_blurry": false,
-    "baseline_meters": 0.1470807959662001,
-    "fit_residual": 0.0272,
+    "baseline_meters": 0.141264212344113,
+    "fit_residual": 0.0073,
     "reason_code": "ACCEPT"
   },
   "selected_frames": [
-    63,
-    95
+    27,
+    55
   ],
-  "latency_seconds": 5.1223,
-  "solver_path": "2d_bbox_multiview",
-  "reprojected_frame_index": 63,
+  "latency_seconds": 2.121,
+  "solver_path": "direct_8_corner_pose_multiview",
+  "reprojected_frame_index": 27,
   "reprojected_wireframe_2d": [
     [
-      629.6660766601562,
-      854.9305419921875
+      580.934326171875,
+      856.933349609375
     ],
     [
-      366.7212829589844,
-      1146.159912109375
+      844.0494384765625,
+      1248.9088134765625
     ],
     [
-      545.6976928710938,
-      1393.115966796875
+      512.0753173828125,
+      1060.0970458984375
     ],
     [
-      268.360107421875,
-      437.0049743652344
+      875.100341796875,
+      477.930908203125
     ],
     [
-      468.83990478515625,
-      518.5379028320312
+      468.63116455078125,
+      413.27630615234375
     ],
     [
-      717.1490478515625,
-      1037.9144287109375
+      703.6744995117188,
+      1341.822021484375
     ],
     [
-      952.8840942382812,
-      1228.7994384765625
+      374.8728332519531,
+      1122.4222412109375
     ],
     [
-      701.3441772460938,
-      395.5181884765625
+      697.714599609375,
+      512.3815307617188
     ],
     [
-      993.35205078125,
-      452.123291015625
+      297.25531005859375,
+      434.3227844238281
     ]
   ],
-  "measured_box_3d": "<box_dimensioning.dataset.box_geometry.Box object at 0x000002387FC782D0>",
+  "measured_box_3d": "<box_dimensioning.dataset.box_geometry.Box object at 0x000002400E1B0A50>",
   "evaluation": {
+    "measured_valid": true,
     "ground_truth_dimensions_cm": {
       "length": 21.0,
       "width": 15.0,
@@ -70,15 +71,15 @@
     },
     "ground_truth_volumetric_weight_kg": 0.315,
     "dimension_errors_cm": {
-      "error_length": 1.22,
-      "error_width": 2.81,
-      "error_height": 6.79,
-      "mae_cm": 3.61
+      "error_length": 0.26,
+      "error_width": 0.35,
+      "error_height": 0.44,
+      "mae_cm": 0.35
     },
-    "volumetric_weight_error_pct": 80.48,
-    "volumetric_weight_within_15_pct": false,
-    "iou_3d": 0.4104,
-    "iou_3d_ge_0_50": false
+    "volumetric_weight_error_pct": 4.92,
+    "volumetric_weight_within_15_pct": true,
+    "iou_3d": 0.778,
+    "iou_3d_ge_0_50": true
   },
   "reprojection_image_path": "C:\\Users\\Istiak\\OneDrive\\Documents\\content_creation1\\data\\output\\f6_cereal_box_batch-26_22_wireframe.jpg"
 }

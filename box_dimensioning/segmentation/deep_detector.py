@@ -34,16 +34,18 @@ BOX_LIKE_CLASSES = {28, 73, 60, 56, 25}  # suitcase, book, table, chair, umbrell
 
 
 def _yolo_preprocess(image: np.ndarray, input_size: int = 640) -> Tuple[np.ndarray, float, int, int]:
-    """Letterbox resize to 640×640 for YOLOv8 input."""
+    """Letterbox resize to 640×640 for YOLOv8 input (centered padding matching Android & Ultralytics)."""
     h, w = image.shape[:2]
     scale = min(input_size / h, input_size / w)
     new_h, new_w = int(h * scale), int(w * scale)
     resized = cv2.resize(image, (new_w, new_h))
+    pad_h = (input_size - new_h) // 2
+    pad_w = (input_size - new_w) // 2
     padded = np.full((input_size, input_size, 3), 114, dtype=np.uint8)
-    padded[:new_h, :new_w] = resized
+    padded[pad_h:pad_h + new_h, pad_w:pad_w + new_w] = resized
     # BGR → RGB, HWC → NCHW, normalize
     blob = padded[:, :, ::-1].transpose(2, 0, 1)[np.newaxis].astype(np.float32) / 255.0
-    return blob, scale, (input_size - new_h) // 2, (input_size - new_w) // 2
+    return blob, scale, pad_h, pad_w
 
 
 def _yolo_postprocess(

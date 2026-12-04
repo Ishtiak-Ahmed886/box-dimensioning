@@ -50,7 +50,7 @@ class MethodAMultiView:
         target_baseline_meters: float = 0.15, # 15 cm target baseline for stable triangulation
         quality_gate: Optional[QualityGate] = None,
         detector: Optional[Any] = None,
-        num_views: int = 10,
+        num_views: int = 9,
     ):
         self.min_baseline_meters = min_baseline_meters
         self.target_baseline_meters = target_baseline_meters
@@ -58,11 +58,10 @@ class MethodAMultiView:
         self.detector = detector or DeepBoxDetector()
         self.segmenter = self.detector  # polymorphic alias for detector
         self.num_views = max(2, int(num_views))
-        # Preload learned detector weights once at initialization instead of first measure() call
+        # Preload learned detector weights once at initialization (skip legacy YOLO when active pose weights load)
         if getattr(self.detector, "use_deep", False):
-            if hasattr(self.detector, "_load_custom_pose"):
-                self.detector._load_custom_pose()
-            if hasattr(self.detector, "_load_custom_yolo"):
+            loaded_pose = self.detector._load_custom_pose() if hasattr(self.detector, "_load_custom_pose") else False
+            if not loaded_pose and hasattr(self.detector, "_load_custom_yolo"):
                 self.detector._load_custom_yolo()
 
     @staticmethod
@@ -574,6 +573,12 @@ class MethodAMultiView:
 
         n_other = sum(1 for c in learned_classes if c == "other_object")
         if det_class_name == "other_object" or (learned_classes and n_other >= max(2, (len(learned_classes) + 1) // 2)):
+            det_class_name = "other_object"
+        elif learned_classes:
+            non_other = [c for c in learned_classes if c in ("book", "cereal_box")]
+            if non_other:
+                det_class_name = max(set(non_other), key=non_other.count)
+        if det_class_name == "other_object":
             rej_report = QualityReport(
                 status="REJECTED",
                 reason_code=QualityReason.UNSUPPORTED_OBJECT,
@@ -608,7 +613,7 @@ class MethodAMultiView:
         direct_pose_rejected_reason: Optional[str] = None
         direct_pose_details: Dict[str, Any] = {}
         if n_total >= 4 and hasattr(self.detector, "detect"):
-            mv_pose_8_nt, mv_pose_nt, mv_pose_all, mv_fallback = [], [], [], []
+            mv_pose_8_nt, mv_pose_8_relaxed, mv_pose_nt, mv_pose_all, mv_fallback = [], [], [], [], []
             for s_idx in sample_idxs:
                 det_d = det_cache.get(s_idx)
                 if not isinstance(det_d, dict):
@@ -640,13 +645,28 @@ class MethodAMultiView:
                                 np.asarray(kpt_c, dtype=np.float64) if kpt_c is not None else np.ones(8),
                                 *entry,
                             ))
+                elif method_v == "custom_trained_yolo_corner_pose" and conf_v >= 0.22 and is_nt:
+                    kpts_8 = det_d.get("pose_keypoints_xy")
+                    kpt_c = det_d.get("keypoint_confs")
+                    if det_d.get("pose_keypoints_valid") and kpts_8 is not None and len(kpts_8) == 8:
+                        mv_pose_8_relaxed.append((
+                            np.asarray(kpts_8, dtype=np.float64),
+                            np.asarray(kpt_c, dtype=np.float64) if kpt_c is not None else np.ones(8),
+                            *entry,
+                        ))
                 elif is_nt:
                     mv_fallback.append(entry)
 
-            # Priority 1: Direct 8-corner pose triangulation + 2D corner bundle adjustment (only when geometry & reprojection validate!)
+            if len(mv_pose_8_nt) < 4 and len(mv_pose_8_nt) + len(mv_pose_8_relaxed) >= 4:
+                mv_pose_8_nt = mv_pose_8_nt + mv_pose_8_relaxed
+                mv_pose_nt = mv_pose_nt + [tuple(x[2:]) for x in mv_pose_8_relaxed]
+
+            # Priority 1: Direct 8-corner pose triangulation + 2D corner/bbox/point-cloud bundle adjustment
             if len(mv_pose_8_nt) >= 4:
                 try:
                     from box_dimensioning.pipeline.multiview_bbox_solver import solve_multiview_cuboid_from_pose_corners
+                    step_p = max(1, n_total // 20)
+                    sampled_p = sequence.frames[::step_p]
                     pose_box, corner_err_px, mean_iou2d = solve_multiview_cuboid_from_pose_corners(
                         [e[0] for e in mv_pose_8_nt],
                         [e[1] for e in mv_pose_8_nt],
@@ -655,6 +675,9 @@ class MethodAMultiView:
                         [e[4] for e in mv_pose_8_nt],
                         [e[5] for e in mv_pose_8_nt],
                         [e[6] for e in mv_pose_8_nt],
+                        sampled_frames=sampled_p,
+                        class_name=det_class_name,
+                        ground_normal=gp_normal,
                     )
                     max_img_dim = float(max(max(e[5], e[6]) for e in mv_pose_8_nt))
                     pl, pw, ph = pose_box.dimensions_cm
@@ -664,17 +687,17 @@ class MethodAMultiView:
                         "views_used": len(mv_pose_8_nt),
                     }
                     if (
-                        corner_err_px <= 0.012 * max_img_dim
-                        and mean_iou2d >= 0.78
+                        corner_err_px <= 0.065 * max_img_dim
+                        and mean_iou2d >= 0.75
                         and min(pl, pw, ph) >= 0.8
                         and max(pl, pw, ph) <= 115.0
                     ):
                         fitted_box = pose_box
-                        fit_residual = max(0.0, (corner_err_px / max_img_dim) * 0.5)
+                        fit_residual = max(0.0, (corner_err_px / max_img_dim) * 0.4)
                         solver_path = "direct_8_corner_pose_multiview"
                     elif is_multiclass_target and (
-                        corner_err_px > 0.025 * max_img_dim
-                        or mean_iou2d < 0.65
+                        corner_err_px > 0.085 * max_img_dim
+                        or mean_iou2d < 0.68
                         or min(pl, pw, ph) < 0.8
                         or max(pl, pw, ph) > 115.0
                     ):
@@ -750,7 +773,8 @@ class MethodAMultiView:
                 triangulated_pts, ground_plane_normal=gp_normal, sparse_points=sparse_pts
             )
 
-        # Reproject to primary frame before final quality gate so truncation uses fitted 3D corners
+        # Reproject to primary frame (or cleanest non-truncated multi-view frame) before final quality gate
+        reproj_idx = idx1
         reproj_wireframe = fitted_box.project_to_image(
             projection_matrix=frame1.projection_matrix,
             view_matrix=frame1.view_matrix,
@@ -761,12 +785,42 @@ class MethodAMultiView:
             initial_gate = self.quality_gate.validate_frame(
                 img1, reproj_wireframe[1:], frame1.image_width, frame1.image_height
             )
+            if (
+                initial_gate.reason_code == "BOX_TRUNCATED"
+                and solver_path in ("direct_8_corner_pose_multiview", "2d_bbox_multiview")
+            ):
+                for cand_idx in sample_idxs:
+                    if cand_idx == idx1 or cand_idx not in preloaded:
+                        continue
+                    c_det = det_cache.get(cand_idx)
+                    if not isinstance(c_det, dict) or str(c_det.get("class_name", "")).lower() == "other_object":
+                        continue
+                    c_fg = sequence.get_frame(cand_idx)
+                    c_roi = c_det.get("bounding_box") or c_det.get("bounding_rect")
+                    c_wire = fitted_box.project_to_image(
+                        projection_matrix=c_fg.projection_matrix,
+                        view_matrix=c_fg.view_matrix,
+                        width=c_fg.image_width,
+                        height=c_fg.image_height,
+                    )
+                    if c_wire is None or len(c_wire) < 9:
+                        continue
+                    c_gate = self.quality_gate.validate_frame(
+                        preloaded[cand_idx], c_wire[1:], c_fg.image_width, c_fg.image_height, roi_bbox=c_roi
+                    )
+                    if c_gate.status == "ACCEPTED":
+                        reproj_idx = cand_idx
+                        reproj_wireframe = c_wire
+                        initial_gate = c_gate
+                        break
 
         # Final quality gate decision
         l, w, h = fitted_box.dimensions_cm
         dims_dict = {"length": round(l, 2), "width": round(w, 2), "height": round(h, 2)}
         det_method = None
-        if "res_c1" in locals() and isinstance(res_c1, dict):
+        if solver_path in ("direct_8_corner_pose_multiview", "2d_bbox_multiview") and learned_classes:
+            det_method = "custom_trained_yolo_corner_pose"
+        elif "res_c1" in locals() and isinstance(res_c1, dict):
             det_method = res_c1.get("method")
         elif "res_c2" in locals() and isinstance(res_c2, dict):
             det_method = res_c2.get("method")
@@ -792,7 +846,7 @@ class MethodAMultiView:
             latency_seconds=round(lat_sec, 4),
             selected_frame_indices=[idx1, idx2],
             fit_residual=round(fit_residual, 4),
-            reprojected_frame_index=idx1,
+            reprojected_frame_index=reproj_idx,
             reprojected_wireframe_2d=reproj_wireframe,
             solver_path=solver_path,
         )

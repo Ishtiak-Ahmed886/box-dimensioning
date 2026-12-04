@@ -4,14 +4,14 @@
     "classical": {
       "corners": 8,
       "bbox_iou_vs_gt": 0.2952,
-      "latency_ms": 431.0
+      "latency_ms": 635.2
     },
     "learned_yolo_pose": {
       "method": "custom_trained_yolo_corner_pose",
-      "confidence": 0.7207,
+      "confidence": 0.7767,
       "corners": 8,
-      "bbox_iou_vs_gt": 0.7849,
-      "latency_ms": 40245.0
+      "bbox_iou_vs_gt": 0.8539,
+      "latency_ms": 9635.6
     }
   },
   {
@@ -19,14 +19,14 @@
     "classical": {
       "corners": 8,
       "bbox_iou_vs_gt": 0.3974,
-      "latency_ms": 360.1
+      "latency_ms": 439.1
     },
     "learned_yolo_pose": {
       "method": "custom_trained_yolo_corner_pose",
-      "confidence": 0.8494,
+      "confidence": 0.9062,
       "corners": 8,
-      "bbox_iou_vs_gt": 0.7854,
-      "latency_ms": 254.2
+      "bbox_iou_vs_gt": 0.7894,
+      "latency_ms": 150.2
     }
   },
   {
@@ -34,14 +34,14 @@
     "classical": {
       "corners": 8,
       "bbox_iou_vs_gt": 0.6047,
-      "latency_ms": 537.6
+      "latency_ms": 447.6
     },
     "learned_yolo_pose": {
       "method": "custom_trained_yolo_corner_pose",
-      "confidence": 0.8932,
+      "confidence": 0.8716,
       "corners": 8,
-      "bbox_iou_vs_gt": 0.974,
-      "latency_ms": 206.9
+      "bbox_iou_vs_gt": 0.9228,
+      "latency_ms": 106.8
     }
   },
   {
@@ -49,14 +49,14 @@
     "classical": {
       "corners": 8,
       "bbox_iou_vs_gt": 0.1682,
-      "latency_ms": 284.6
+      "latency_ms": 485.6
     },
     "learned_yolo_pose": {
       "method": "custom_trained_yolo_corner_pose",
-      "confidence": 0.8332,
+      "confidence": 0.9244,
       "corners": 8,
-      "bbox_iou_vs_gt": 0.8279,
-      "latency_ms": 183.5
+      "bbox_iou_vs_gt": 0.8497,
+      "latency_ms": 115.4
     }
   }
 ]

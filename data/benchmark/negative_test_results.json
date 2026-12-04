@@ -1,0 +1,88 @@
+{
+  "n": 15,
+  "method_a_false_accepts": [
+    [
+      "shoe/batch-9/35",
+      "direct_8_corner_pose_multiview",
+      {
+        "length": 30.36,
+        "width": 17.99,
+        "height": 6.01
+      }
+    ]
+  ],
+  "method_b_false_accepts": [
+    [
+      "bottle/batch-14/5",
+      "singleview_ar_plane",
+      {
+        "length": 18.92,
+        "width": 10.09,
+        "height": 5.32
+      }
+    ],
+    [
+      "bottle/batch-33/40",
+      "singleview_ar_plane",
+      {
+        "length": 23.09,
+        "width": 17.76,
+        "height": 4.54
+      }
+    ],
+    [
+      "bottle/batch-4/18",
+      "singleview_ar_plane",
+      {
+        "length": 22.57,
+        "width": 14.11,
+        "height": 6.33
+      }
+    ],
+    [
+      "bottle/batch-5/5",
+      "singleview_ar_plane",
+      {
+        "length": 24.59,
+        "width": 12.3,
+        "height": 4.53
+      }
+    ],
+    [
+      "shoe/batch-32/18",
+      "singleview_ar_plane",
+      {
+        "length": 70.17,
+        "width": 27.69,
+        "height": 18.41
+      }
+    ],
+    [
+      "shoe/batch-41/16",
+      "singleview_ar_plane",
+      {
+        "length": 32.09,
+        "width": 24.96,
+        "height": 2.73
+      }
+    ],
+    [
+      "shoe/batch-41/31",
+      "singleview_ar_plane",
+      {
+        "length": 26.15,
+        "width": 23.36,
+        "height": 10.44
+      }
+    ],
+    [
+      "shoe/batch-9/35",
+      "singleview_ar_plane",
+      {
+        "length": 25.35,
+        "width": 11.02,
+        "height": 7.52
+      }
+    ]
+  ]
+}

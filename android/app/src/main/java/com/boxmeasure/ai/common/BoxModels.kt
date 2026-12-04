@@ -74,8 +74,8 @@ enum class QualityReason(val description: String, val correctiveAction: String) 
         "Reset and capture views consecutively within 15 seconds."
     ),
     SCALE_UNAVAILABLE(
-        "Accurate measurement unavailable — improve tracking or use a supported reference.",
-        "Ensure ARCore VIO tracking is active before measuring."
+        "Accurate metric scale unavailable — improve ARCore tracking before measuring.",
+        "Move slowly over textured surfaces in good lighting until ARCore tracking stabilizes."
     ),
     INVALID_CUBOID_FIT(
         "3D cuboid fit residual or triangulation conditioning exceeds threshold",
@@ -123,7 +123,9 @@ data class ArFramePose(
     val cx: Float,
     val cy: Float,
     val planeYWorld: Float? = null,
-    val hasMetricScale: Boolean = false
+    val hasMetricScale: Boolean = false,
+    val depthCenterMeters: Float? = null,
+    val depthMethodTag: String? = null
 )
 
 @Serializable
@@ -137,6 +139,32 @@ data class QualityReport(
     val fitResidualMeters: Float,
     val meanKeypointConfidence: Float,
     val uncertaintyCm: Float
+)
+
+@Serializable
+data class MethodComparisonSummary(
+    val methodName: String,
+    val accepted: Boolean,
+    val reasonCode: String,
+    val lengthCm: Float = 0f,
+    val widthCm: Float = 0f,
+    val heightCm: Float = 0f,
+    val volumetricWeightKg: Float = 0f,
+    val latencyMs: Long = 0L
+)
+
+@Serializable
+data class DetectorComparisonSummary(
+    val learnedCategory: String,
+    val learnedConfidence: Float,
+    val learnedLatencyMs: Long,
+    val classicalDetected: Boolean,
+    val classicalCornerCount: Int,
+    val classicalBboxWidthPx: Int,
+    val classicalBboxHeightPx: Int,
+    val classicalMeanCornerDeltaPx: Float? = null,
+    val classicalLatencyMs: Long,
+    val summaryNote: String
 )
 
 @Serializable
@@ -157,7 +185,17 @@ data class MeasurementResult(
     val qualityReport: QualityReport,
     val corners3dWorld: List<Vec3>,
     val center3dWorld: Vec3,
-    val framesUsed: Int
+    val framesUsed: Int,
+    val previewImagePath: String? = null,
+    val previewWidth: Int = 0,
+    val previewHeight: Int = 0,
+    val reprojectedCorners2d: List<Corner2D> = emptyList(),
+    val methodBComparison: MethodComparisonSummary? = null,
+    val detectorComparison: DetectorComparisonSummary? = null,
+    val scaleSource: String = "ARCORE_VIO",
+    val depthEstimateMeters: Float? = null,
+    val visibleCornersCount: Int = 8,
+    val reprojectionRmsPx: Float? = null
 )
 
 enum class ProcessingStage(val label: String, val progress: Float) {

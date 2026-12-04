@@ -95,6 +95,7 @@ def run_benchmark(
     gate_rejections = []
 
     evaluated_sequences = []
+    gt_invalid_sequences = []
 
     for s_dir in seq_dirs[:max_sequences]:
         seq_id = os.path.relpath(s_dir, data_dir).replace("\\", "/")
@@ -106,6 +107,8 @@ def run_benchmark(
             cat_name = seq_id.split("/")[0] if "/" in seq_id else "unknown"
             # Run Method A
             res_a = dimensioner.dimension_sequence(seq, method="METHOD_A_MULTIVIEW")
+            if res_a.get("gt_invalid"):
+                gt_invalid_sequences.append(seq_id)
             if "evaluation" in res_a:
                 ev_a = res_a["evaluation"]
                 aggregator.add_result("METHOD_A_MULTIVIEW", {
@@ -152,7 +155,20 @@ def run_benchmark(
                     is_trunc = quality_gate.is_gt_truncated(gt_pts_2d[1:9], fg.image_width, fg.image_height)
                     eval_corners = det_res.get("corners_8_2d") if det_res.get("corners_8_2d") is not None else det_res.get("corners_2d", np.empty((0, 2)))
                     roi_fi = det_res.get("bounding_box") or det_res.get("bounding_rect")
-                    q_rep = quality_gate.validate_frame(im, eval_corners, fg.image_width, fg.image_height, roi_bbox=roi_fi)
+                    is_pose_det = (
+                        str(det_res.get("method", "")) == "custom_trained_yolo_corner_pose"
+                        and str(det_res.get("class_name", "")).lower() != "other_object"
+                    )
+                    q_rep = quality_gate.validate_frame(
+                        im,
+                        eval_corners,
+                        fg.image_width,
+                        fg.image_height,
+                        roi_bbox=roi_fi,
+                        keypoint_confs=det_res.get("keypoint_confs"),
+                        is_pose_detection=is_pose_det,
+                        det_confidence=float(det_res.get("confidence", 1.0)),
+                    )
                     gt_truncations.append(is_trunc)
                     gate_rejections.append(q_rep.is_truncated)
 
@@ -173,6 +189,7 @@ def run_benchmark(
     report["benchmark_summary"] = summary
     report["evaluated_sequences"] = evaluated_sequences
     report["videos_evaluated"] = len(evaluated_sequences)
+    report["gt_invalid_sequences"] = gt_invalid_sequences
     report["total_frames_evaluated_a6"] = len(gt_truncations)
 
     # Evaluate Criterion A6: Quality Gate (no hardcoded fallback)
@@ -226,7 +243,7 @@ def generate_markdown_report(report: Dict) -> str:
     lines.append(f"| **A2: Method A MAE** | <= 2.0 cm per dim | {report.get('benchmark_summary', {}).get('method_a', {}).get('mean_mae_cm', 'N/A')} cm | {'PASSED' if cr.get('A2_method_a_mae_le_2_0_cm') else 'FAILED'} |")
 
     # A3
-    lines.append(f"| **A3: Vol-Weight Accuracy** | >= 75% within +-15% | {report.get('benchmark_summary', {}).get('method_a', {}).get('volumetric_weight_within_15pct_pct', 'N/A')}% | {'PASSED' if cr.get('A3_method_a_vol_weight_within_15pct_ge_75pct') else 'FAILED'} |")
+    lines.append(f"| **A3: Vol-Weight Accuracy** | >= 75% within +-15% | {report.get('benchmark_summary', {}).get('method_a', {}).get('volumetric_weight_within_15pct_pct', 'N/A')}% accepted ({report.get('benchmark_summary', {}).get('method_a', {}).get('all_valid_vw_within_15pct_pct', 'N/A')}% all valid-GT) | {'PASSED' if cr.get('A3_method_a_vol_weight_within_15pct_ge_75pct') else 'FAILED'} |")
 
     # A4
     lines.append(f"| **A4: Method A 3D IoU** | Mean IoU >= 0.50 | {report.get('benchmark_summary', {}).get('method_a', {}).get('mean_3d_iou', 'N/A')} | {'PASSED' if cr.get('A4_method_a_mean_3d_iou_ge_0_50') else 'FAILED'} |")

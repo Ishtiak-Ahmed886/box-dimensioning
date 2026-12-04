@@ -1,0 +1,3504 @@
+{
+  "timestamp": "2026-12-04T00:44:35Z",
+  "positive_split": "data/splits/test_independent_50.txt",
+  "negative_split": "data/splits/test_independent_neg_15.txt",
+  "frozen_hashes_sha256": {
+    "models/custom_box_corner_pose.pt": "EC8E898DDDB2BE1FAAD08ED18610CD2E3B584BF120F2308AAD85DE80C9CB40CA",
+    "android/app/src/main/assets/box_corner_multiclass.tflite": "BF4742C3FBCE9FA83B0C665BAFF592A378944B0D06A9A4B24D52662D510D057F",
+    "box_dimensioning/pipeline/dimensioner.py": "1419FF431833232EF8370425BCE632B3275BF85D49664E9119D43C9A2A62974A",
+    "box_dimensioning/evaluation/metrics.py": "2D6DE294D41C123AA59EC88B8A6BCD18E5E0CF3A548055F530881A8EC6370DAC",
+    "box_dimensioning/evaluation/benchmark.py": "4AD67A6AA8791FBFA2AB61085DF1076DCF4493EACF44D252FB4B469FA55CF25D",
+    "box_dimensioning/pipeline/quality_gate.py": "63A3D1F51CF75C26D0C47BB995F9A27FE0FE1115B6980F5AAFE48092AE000291",
+    "box_dimensioning/pipeline/multiview_bbox_solver.py": "F0244987AE5AAD72D7B4310A88686B7A4A47F783ADA4A7B7FAA45ABDC6728B12",
+    "box_dimensioning/pipeline/method_a_multiview.py": "172339FA45310D8C6ACAF2CA9AB418CA206F6CF81CFC8B95A1DB9E24C67B6A1C",
+    "box_dimensioning/segmentation/deep_detector.py": "D67E286434479C5CC0DFEE9D1AC687DD7E5F9A1054D62E8263747314B0367E69"
+  },
+  "positive_wall_seconds": 199.493,
+  "benchmark_criteria_results": {
+    "A1_calibration_rms": {
+      "rms_error_px": 0.4087,
+      "threshold_px": 0.6,
+      "passed": true,
+      "calibration_images_used": 13
+    },
+    "A6_quality_gate": {
+      "true_positives": 42,
+      "false_positives": 34,
+      "true_negatives": 404,
+      "false_negatives": 20,
+      "total_truncated_frames": 62,
+      "total_visible_frames": 438,
+      "truncation_rejection_rate_tpr": 0.6774,
+      "false_rejection_rate_fpr": 0.0776,
+      "precision": 0.5526,
+      "accuracy": 0.892,
+      "meets_A6_rejection_criteria": false
+    },
+    "A2_method_a_mae_le_2_0_cm": true,
+    "A3_method_a_vol_weight_within_15pct_ge_75pct": false,
+    "A4_method_a_mean_3d_iou_ge_0_50": true,
+    "A7_method_a_latency_le_2_0_s": true
+  },
+  "benchmark_summary": {
+    "method_a": {
+      "total_sequences": 50,
+      "accepted_sequences": 44,
+      "rejected_sequences": 6,
+      "acceptance_rate_pct": 88.0,
+      "mean_mae_cm": 0.99,
+      "mae_ci95_cm": [
+        0.748,
+        1.231
+      ],
+      "median_mae_cm": 0.71,
+      "std_mae_cm": 0.807,
+      "max_mae_cm": 4.1,
+      "volumetric_weight_within_15pct_fraction": 0.5455,
+      "volumetric_weight_within_15pct_pct": 54.55,
+      "volumetric_weight_ci95_pct": [
+        39.7,
+        69.4
+      ],
+      "all_valid_vw_within_15pct_pct": 48.0,
+      "mean_3d_iou": 0.6128,
+      "all_valid_mean_3d_iou": 0.5393,
+      "iou_3d_ci95": [
+        0.5507,
+        0.6749
+      ],
+      "median_3d_iou": 0.6716,
+      "mean_latency_seconds": 1.7359,
+      "warm_mean_latency_seconds": 1.7225,
+      "cold_latency_seconds": 2.393,
+      "p95_latency_seconds": 2.669,
+      "max_latency_seconds": 3.6053,
+      "rejection_reasons": {
+        "INCONSISTENT_CORNERS": 3,
+        "BOX_TRUNCATED": 3
+      },
+      "solver_paths": {
+        "direct_8_corner_pose_multiview": 43,
+        "direct_8_corner_pose_rejected": 3,
+        "sift_dlt_triangulation": 4
+      },
+      "per_category": {
+        "book": {
+          "total": 25,
+          "accepted": 21,
+          "mean_mae_cm": 1.016,
+          "vw_within_15pct_pct": 52.38,
+          "all_valid_vw_within_15pct_pct": 44.0,
+          "mean_3d_iou": 0.5281
+        },
+        "cereal_box": {
+          "total": 25,
+          "accepted": 23,
+          "mean_mae_cm": 0.965,
+          "vw_within_15pct_pct": 56.52,
+          "all_valid_vw_within_15pct_pct": 52.0,
+          "mean_3d_iou": 0.6901
+        }
+      }
+    },
+    "method_b": {
+      "total_sequences": 50,
+      "accepted_sequences": 36,
+      "rejected_sequences": 14,
+      "acceptance_rate_pct": 72.0,
+      "mean_mae_cm": 13.321,
+      "mae_ci95_cm": [
+        8.893,
+        17.749
+      ],
+      "median_mae_cm": 8.665,
+      "std_mae_cm": 13.366,
+      "max_mae_cm": 50.27,
+      "volumetric_weight_within_15pct_fraction": 0.0556,
+      "volumetric_weight_within_15pct_pct": 5.56,
+      "volumetric_weight_ci95_pct": [
+        -2.0,
+        13.1
+      ],
+      "all_valid_vw_within_15pct_pct": 4.0,
+      "mean_3d_iou": 0.0695,
+      "all_valid_mean_3d_iou": 0.0501,
+      "iou_3d_ci95": [
+        0.0242,
+        0.1148
+      ],
+      "median_3d_iou": 0.0145,
+      "mean_latency_seconds": 0.1911,
+      "warm_mean_latency_seconds": 0.1915,
+      "cold_latency_seconds": 0.1713,
+      "p95_latency_seconds": 0.2557,
+      "max_latency_seconds": 0.2814,
+      "rejection_reasons": {
+        "BOX_TRUNCATED": 7,
+        "INVALID_CUBOID_FIT": 7
+      },
+      "solver_paths": {
+        "singleview_ar_plane": 50
+      },
+      "per_category": {
+        "book": {
+          "total": 25,
+          "accepted": 19,
+          "mean_mae_cm": 8.877,
+          "vw_within_15pct_pct": 5.26,
+          "all_valid_vw_within_15pct_pct": 4.0,
+          "mean_3d_iou": 0.0546
+        },
+        "cereal_box": {
+          "total": 25,
+          "accepted": 17,
+          "mean_mae_cm": 18.287,
+          "vw_within_15pct_pct": 5.88,
+          "all_valid_vw_within_15pct_pct": 4.0,
+          "mean_3d_iou": 0.0862
+        }
+      }
+    },
+    "acceptance_criteria": {
+      "A2_method_a_mae_le_2_0_cm": true,
+      "A3_method_a_vol_weight_within_15pct_ge_75pct": false,
+      "A4_method_a_mean_3d_iou_ge_0_50": true,
+      "A7_method_a_latency_le_2_0_s": true
+    },
+    "all_criteria_met": false
+  },
+  "videos_evaluated": 50,
+  "total_frames_evaluated_a6": 500,
+  "gt_invalid_sequences": [],
+  "latency_stats_method_a": {
+    "mean_s": 1.7359,
+    "cold_s": 2.393,
+    "warm_mean_s": 1.7225,
+    "p95_s": 2.669
+  },
+  "accepted_solver_paths": {
+    "direct_8_corner_pose_multiview": 43,
+    "sift_dlt_triangulation": 1
+  },
+  "subset_breakdown_method_a": {
+    "all_valid": {
+      "valid": 50,
+      "accepted": 44,
+      "rejected": 6,
+      "acceptance_rate_pct": 88.0,
+      "all_valid_vw_within_15pct_pct": 48.0,
+      "all_valid_mean_3d_iou": 0.5417,
+      "accepted_mean_mae_cm": 0.99,
+      "accepted_mae_ci95": [
+        0.7484,
+        1.2307
+      ],
+      "accepted_median_mae_cm": 0.71,
+      "accepted_mean_abs_height_error_cm": 1.124,
+      "accepted_vw_within_15pct_pct": 54.55,
+      "accepted_mean_abs_vw_error_pct": 27.15,
+      "accepted_mean_3d_iou": 0.6128,
+      "accepted_3d_iou_ci95": [
+        0.5507,
+        0.6749
+      ]
+    },
+    "book": {
+      "valid": 25,
+      "accepted": 21,
+      "rejected": 4,
+      "acceptance_rate_pct": 84.0,
+      "all_valid_vw_within_15pct_pct": 44.0,
+      "all_valid_mean_3d_iou": 0.4437,
+      "accepted_mean_mae_cm": 1.016,
+      "accepted_mae_ci95": [
+        0.625,
+        1.4074
+      ],
+      "accepted_median_mae_cm": 0.83,
+      "accepted_mean_abs_height_error_cm": 1.099,
+      "accepted_vw_within_15pct_pct": 52.38,
+      "accepted_mean_abs_vw_error_pct": 37.89,
+      "accepted_mean_3d_iou": 0.5281,
+      "accepted_3d_iou_ci95": [
+        0.4342,
+        0.622
+      ]
+    },
+    "cereal_box": {
+      "valid": 25,
+      "accepted": 23,
+      "rejected": 2,
+      "acceptance_rate_pct": 92.0,
+      "all_valid_vw_within_15pct_pct": 52.0,
+      "all_valid_mean_3d_iou": 0.6397,
+      "accepted_mean_mae_cm": 0.965,
+      "accepted_mae_ci95": [
+        0.665,
+        1.2654
+      ],
+      "accepted_median_mae_cm": 0.69,
+      "accepted_mean_abs_height_error_cm": 1.146,
+      "accepted_vw_within_15pct_pct": 56.52,
+      "accepted_mean_abs_vw_error_pct": 17.35,
+      "accepted_mean_3d_iou": 0.6901,
+      "accepted_3d_iou_ci95": [
+        0.62,
+        0.7603
+      ]
+    },
+    "thin_book_le_4_5cm": {
+      "valid": 18,
+      "accepted": 16,
+      "rejected": 2,
+      "acceptance_rate_pct": 88.89,
+      "all_valid_vw_within_15pct_pct": 44.44,
+      "all_valid_mean_3d_iou": 0.5008,
+      "accepted_mean_mae_cm": 1.117,
+      "accepted_mae_ci95": [
+        0.6128,
+        1.6209
+      ],
+      "accepted_median_mae_cm": 0.885,
+      "accepted_mean_abs_height_error_cm": 1.241,
+      "accepted_vw_within_15pct_pct": 50.0,
+      "accepted_mean_abs_vw_error_pct": 43.82,
+      "accepted_mean_3d_iou": 0.5633,
+      "accepted_3d_iou_ci95": [
+        0.4656,
+        0.661
+      ]
+    }
+  },
+  "positive_sequences_all": [
+    {
+      "sequence_id": "book/batch-11/42",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        24.0,
+        16.0,
+        3.0
+      ],
+      "dimensions_cm": {
+        "length": 23.32,
+        "width": 14.85,
+        "height": 3.79
+      },
+      "volumetric_weight_kg": 0.2623,
+      "dimension_errors_cm": {
+        "error_length": 0.68,
+        "error_width": 1.15,
+        "error_height": 0.79,
+        "mae_cm": 0.87
+      },
+      "volumetric_weight_error_pct": 13.85,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.7222,
+      "latency_seconds": 2.393
+    },
+    {
+      "sequence_id": "book/batch-11/42",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        24.0,
+        16.0,
+        3.0
+      ],
+      "dimensions_cm": {
+        "length": 25.88,
+        "width": 24.85,
+        "height": 2.07
+      },
+      "volumetric_weight_kg": 0.2657,
+      "dimension_errors_cm": {
+        "error_length": 1.88,
+        "error_width": 8.85,
+        "error_height": 0.93,
+        "mae_cm": 3.89
+      },
+      "volumetric_weight_error_pct": 15.32,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.2215,
+      "latency_seconds": 0.1713
+    },
+    {
+      "sequence_id": "book/batch-12/4",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.0,
+        20.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 25.97,
+        "width": 19.88,
+        "height": 3.3
+      },
+      "volumetric_weight_kg": 0.3403,
+      "dimension_errors_cm": {
+        "error_length": 1.03,
+        "error_width": 0.12,
+        "error_height": 0.7,
+        "mae_cm": 0.62
+      },
+      "volumetric_weight_error_pct": -21.23,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.4638,
+      "latency_seconds": 1.6438
+    },
+    {
+      "sequence_id": "book/batch-12/4",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.0,
+        20.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 45.56,
+        "width": 35.44,
+        "height": 3.42
+      },
+      "volumetric_weight_kg": 1.1044,
+      "dimension_errors_cm": {
+        "error_length": 18.56,
+        "error_width": 15.44,
+        "error_height": 0.58,
+        "mae_cm": 11.53
+      },
+      "volumetric_weight_error_pct": 155.65,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0185,
+      "latency_seconds": 0.176
+    },
+    {
+      "sequence_id": "book/batch-13/21",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        23.0,
+        16.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 23.36,
+        "width": 16.12,
+        "height": 3.37
+      },
+      "volumetric_weight_kg": 0.2537,
+      "dimension_errors_cm": {
+        "error_length": 0.36,
+        "error_width": 0.12,
+        "error_height": 1.63,
+        "mae_cm": 0.7
+      },
+      "volumetric_weight_error_pct": -31.06,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.4711,
+      "latency_seconds": 1.8677
+    },
+    {
+      "sequence_id": "book/batch-13/21",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        23.0,
+        16.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 17.42,
+        "width": 7.81,
+        "height": 3.39
+      },
+      "volumetric_weight_kg": 0.0924,
+      "dimension_errors_cm": {
+        "error_length": 5.58,
+        "error_width": 8.19,
+        "error_height": 1.61,
+        "mae_cm": 5.13
+      },
+      "volumetric_weight_error_pct": -74.89,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0611,
+      "latency_seconds": 0.2165
+    },
+    {
+      "sequence_id": "book/batch-14/5",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.0,
+        19.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 24.1,
+        "width": 18.23,
+        "height": 4.57
+      },
+      "volumetric_weight_kg": 0.4018,
+      "dimension_errors_cm": {
+        "error_length": 2.1,
+        "error_width": 0.77,
+        "error_height": 0.57,
+        "mae_cm": 1.15
+      },
+      "volumetric_weight_error_pct": 20.16,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.6858,
+      "latency_seconds": 2.2425
+    },
+    {
+      "sequence_id": "book/batch-14/5",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.0,
+        19.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 89.73,
+        "width": 21.12,
+        "height": 4.81
+      },
+      "volumetric_weight_kg": 1.8215,
+      "dimension_errors_cm": {
+        "error_length": 67.73,
+        "error_width": 2.12,
+        "error_height": 0.81,
+        "mae_cm": 23.55
+      },
+      "volumetric_weight_error_pct": 444.71,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1683
+    },
+    {
+      "sequence_id": "book/batch-18/35",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        18.0,
+        12.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 16.86,
+        "width": 11.53,
+        "height": 2.58
+      },
+      "volumetric_weight_kg": 0.1002,
+      "dimension_errors_cm": {
+        "error_length": 1.14,
+        "error_width": 0.47,
+        "error_height": 1.42,
+        "mae_cm": 1.01
+      },
+      "volumetric_weight_error_pct": -42.01,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.5061,
+      "latency_seconds": 1.996
+    },
+    {
+      "sequence_id": "book/batch-18/35",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        18.0,
+        12.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 3.84,
+        "width": 2.0,
+        "height": 1.5
+      },
+      "volumetric_weight_kg": 0.0023,
+      "dimension_errors_cm": {
+        "error_length": 14.16,
+        "error_width": 10.0,
+        "error_height": 2.5,
+        "mae_cm": 8.89
+      },
+      "volumetric_weight_error_pct": -98.67,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.2237
+    },
+    {
+      "sequence_id": "book/batch-18/49",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        25.0,
+        18.0,
+        2.0
+      ],
+      "dimensions_cm": {
+        "length": 22.43,
+        "width": 18.19,
+        "height": 8.2
+      },
+      "volumetric_weight_kg": 0.6688,
+      "dimension_errors_cm": {
+        "error_length": 2.57,
+        "error_width": 0.19,
+        "error_height": 6.2,
+        "mae_cm": 2.99
+      },
+      "volumetric_weight_error_pct": 271.56,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.1252,
+      "latency_seconds": 1.7305
+    },
+    {
+      "sequence_id": "book/batch-18/49",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        25.0,
+        18.0,
+        2.0
+      ],
+      "dimensions_cm": {
+        "length": 16.02,
+        "width": 15.15,
+        "height": 12.02
+      },
+      "volumetric_weight_kg": 0.5837,
+      "dimension_errors_cm": {
+        "error_length": 8.98,
+        "error_width": 2.85,
+        "error_height": 10.02,
+        "mae_cm": 7.28
+      },
+      "volumetric_weight_error_pct": 224.28,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0657,
+      "latency_seconds": 0.2572
+    },
+    {
+      "sequence_id": "book/batch-23/4",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        19.571,
+        14.5,
+        3.0
+      ],
+      "dimensions_cm": {
+        "length": 19.37,
+        "width": 14.03,
+        "height": 3.09
+      },
+      "volumetric_weight_kg": 0.168,
+      "dimension_errors_cm": {
+        "error_length": 0.2,
+        "error_width": 0.47,
+        "error_height": 0.09,
+        "mae_cm": 0.25
+      },
+      "volumetric_weight_error_pct": -1.33,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.8109,
+      "latency_seconds": 1.531
+    },
+    {
+      "sequence_id": "book/batch-23/4",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        19.571,
+        14.5,
+        3.0
+      ],
+      "dimensions_cm": {
+        "length": 19.49,
+        "width": 16.44,
+        "height": 2.0
+      },
+      "volumetric_weight_kg": 0.1282,
+      "dimension_errors_cm": {
+        "error_length": 0.08,
+        "error_width": 1.94,
+        "error_height": 1.0,
+        "mae_cm": 1.01
+      },
+      "volumetric_weight_error_pct": -24.71,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0474,
+      "latency_seconds": 0.1611
+    },
+    {
+      "sequence_id": "book/batch-28/1",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.19,
+        14.19,
+        3.405
+      ],
+      "dimensions_cm": {
+        "length": 19.44,
+        "width": 13.34,
+        "height": 2.53
+      },
+      "volumetric_weight_kg": 0.1314,
+      "dimension_errors_cm": {
+        "error_length": 1.75,
+        "error_width": 0.85,
+        "error_height": 0.87,
+        "mae_cm": 1.16
+      },
+      "volumetric_weight_error_pct": -35.83,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.5655,
+      "latency_seconds": 1.5018
+    },
+    {
+      "sequence_id": "book/batch-28/1",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.19,
+        14.19,
+        3.405
+      ],
+      "dimensions_cm": {
+        "length": 13.98,
+        "width": 2.0,
+        "height": 1.94
+      },
+      "volumetric_weight_kg": 0.0109,
+      "dimension_errors_cm": {
+        "error_length": 7.21,
+        "error_width": 12.19,
+        "error_height": 1.46,
+        "mae_cm": 6.96
+      },
+      "volumetric_weight_error_pct": -94.68,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0238,
+      "latency_seconds": 0.1963
+    },
+    {
+      "sequence_id": "book/batch-28/47",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        14.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 19.85,
+        "width": 13.18,
+        "height": 5.03
+      },
+      "volumetric_weight_kg": 0.2632,
+      "dimension_errors_cm": {
+        "error_length": 1.15,
+        "error_width": 0.82,
+        "error_height": 0.03,
+        "mae_cm": 0.67
+      },
+      "volumetric_weight_error_pct": -10.48,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.1809,
+      "latency_seconds": 1.6186
+    },
+    {
+      "sequence_id": "book/batch-28/47",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        14.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 19.1,
+        "width": 13.49,
+        "height": 6.39
+      },
+      "volumetric_weight_kg": 0.3293,
+      "dimension_errors_cm": {
+        "error_length": 1.9,
+        "error_width": 0.51,
+        "error_height": 1.39,
+        "mae_cm": 1.27
+      },
+      "volumetric_weight_error_pct": 12.01,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.2179
+    },
+    {
+      "sequence_id": "book/batch-29/22",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        19.905,
+        13.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 22.9,
+        "width": 13.18,
+        "height": 3.85
+      },
+      "volumetric_weight_kg": 0.2325,
+      "dimension_errors_cm": {
+        "error_length": 3.0,
+        "error_width": 0.18,
+        "error_height": 0.15,
+        "mae_cm": 1.11
+      },
+      "volumetric_weight_error_pct": 12.31,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.6137,
+      "latency_seconds": 1.5475
+    },
+    {
+      "sequence_id": "book/batch-29/22",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        19.905,
+        13.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 3.9,
+        "width": 2.0,
+        "height": 2.0
+      },
+      "volumetric_weight_kg": 0.0031,
+      "dimension_errors_cm": {
+        "error_length": 16.0,
+        "error_width": 11.0,
+        "error_height": 2.0,
+        "mae_cm": 9.67
+      },
+      "volumetric_weight_error_pct": -98.5,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.199
+    },
+    {
+      "sequence_id": "book/batch-2/18",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.0,
+        16.0,
+        3.0
+      ],
+      "dimensions_cm": {
+        "length": 21.19,
+        "width": 16.04,
+        "height": 3.27
+      },
+      "volumetric_weight_kg": 0.2224,
+      "dimension_errors_cm": {
+        "error_length": 0.81,
+        "error_width": 0.04,
+        "error_height": 0.27,
+        "mae_cm": 0.37
+      },
+      "volumetric_weight_error_pct": 5.3,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.5959,
+      "latency_seconds": 1.6217
+    },
+    {
+      "sequence_id": "book/batch-2/18",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.0,
+        16.0,
+        3.0
+      ],
+      "dimensions_cm": {
+        "length": 32.77,
+        "width": 22.23,
+        "height": 3.96
+      },
+      "volumetric_weight_kg": 0.5773,
+      "dimension_errors_cm": {
+        "error_length": 10.77,
+        "error_width": 6.23,
+        "error_height": 0.96,
+        "mae_cm": 5.99
+      },
+      "volumetric_weight_error_pct": 173.34,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0452,
+      "latency_seconds": 0.1916
+    },
+    {
+      "sequence_id": "book/batch-30/0",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        24.94,
+        16.595,
+        4.94
+      ],
+      "dimensions_cm": {
+        "length": 26.74,
+        "width": 17.51,
+        "height": 4.96
+      },
+      "volumetric_weight_kg": 0.4643,
+      "dimension_errors_cm": {
+        "error_length": 1.8,
+        "error_width": 0.91,
+        "error_height": 0.02,
+        "mae_cm": 0.91
+      },
+      "volumetric_weight_error_pct": 13.53,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.0973,
+      "latency_seconds": 1.5909
+    },
+    {
+      "sequence_id": "book/batch-30/0",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        24.94,
+        16.595,
+        4.94
+      ],
+      "dimensions_cm": {
+        "length": 34.73,
+        "width": 20.47,
+        "height": 5.02
+      },
+      "volumetric_weight_kg": 0.7144,
+      "dimension_errors_cm": {
+        "error_length": 9.79,
+        "error_width": 3.87,
+        "error_height": 0.08,
+        "mae_cm": 4.58
+      },
+      "volumetric_weight_error_pct": 74.68,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.004,
+      "latency_seconds": 0.1347
+    },
+    {
+      "sequence_id": "book/batch-30/24",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        28.0,
+        22.286,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 27.74,
+        "width": 24.27,
+        "height": 3.55
+      },
+      "volumetric_weight_kg": 0.4778,
+      "dimension_errors_cm": {
+        "error_length": 0.26,
+        "error_width": 1.98,
+        "error_height": 0.45,
+        "mae_cm": 0.9
+      },
+      "volumetric_weight_error_pct": -4.29,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.6015,
+      "latency_seconds": 1.4654
+    },
+    {
+      "sequence_id": "book/batch-30/24",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        28.0,
+        22.286,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 59.39,
+        "width": 6.65,
+        "height": 3.66
+      },
+      "volumetric_weight_kg": 0.2893,
+      "dimension_errors_cm": {
+        "error_length": 31.39,
+        "error_width": 15.64,
+        "error_height": 0.34,
+        "mae_cm": 15.79
+      },
+      "volumetric_weight_error_pct": -42.05,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1725
+    },
+    {
+      "sequence_id": "book/batch-33/27",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "REJECTED",
+      "reason_code": "INCONSISTENT_CORNERS",
+      "solver_path": "direct_8_corner_pose_rejected",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        20.0,
+        14.0,
+        8.0
+      ],
+      "dimensions_cm": {
+        "length": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "volumetric_weight_kg": 0.0,
+      "dimension_errors_cm": {
+        "error_length": null,
+        "error_width": null,
+        "error_height": null,
+        "mae_cm": null
+      },
+      "volumetric_weight_error_pct": null,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 1.3434
+    },
+    {
+      "sequence_id": "book/batch-33/27",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        20.0,
+        14.0,
+        8.0
+      ],
+      "dimensions_cm": {
+        "length": 58.8,
+        "width": 2.0,
+        "height": 2.0
+      },
+      "volumetric_weight_kg": 0.047,
+      "dimension_errors_cm": {
+        "error_length": 38.8,
+        "error_width": 12.0,
+        "error_height": 6.0,
+        "mae_cm": 18.93
+      },
+      "volumetric_weight_error_pct": -89.51,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1372
+    },
+    {
+      "sequence_id": "book/batch-41/47",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.5,
+        20.524,
+        3.0
+      ],
+      "dimensions_cm": {
+        "length": 22.78,
+        "width": 22.11,
+        "height": 8.99
+      },
+      "volumetric_weight_kg": 0.9058,
+      "dimension_errors_cm": {
+        "error_length": 4.72,
+        "error_width": 1.59,
+        "error_height": 5.99,
+        "mae_cm": 4.1
+      },
+      "volumetric_weight_error_pct": 167.48,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.2796,
+      "latency_seconds": 1.5935
+    },
+    {
+      "sequence_id": "book/batch-41/47",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "INVALID_CUBOID_FIT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.5,
+        20.524,
+        3.0
+      ],
+      "dimensions_cm": {
+        "length": 27.56,
+        "width": 24.73,
+        "height": 22.08
+      },
+      "volumetric_weight_kg": 3.0103,
+      "dimension_errors_cm": {
+        "error_length": 0.06,
+        "error_width": 4.21,
+        "error_height": 19.08,
+        "mae_cm": 7.78
+      },
+      "volumetric_weight_error_pct": 788.93,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0866,
+      "latency_seconds": 0.1671
+    },
+    {
+      "sequence_id": "book/batch-44/48",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        19.0,
+        13.0,
+        2.429
+      ],
+      "dimensions_cm": {
+        "length": 20.31,
+        "width": 13.04,
+        "height": 2.44
+      },
+      "volumetric_weight_kg": 0.1293,
+      "dimension_errors_cm": {
+        "error_length": 1.31,
+        "error_width": 0.04,
+        "error_height": 0.01,
+        "mae_cm": 0.45
+      },
+      "volumetric_weight_error_pct": 7.78,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.8356,
+      "latency_seconds": 1.6609
+    },
+    {
+      "sequence_id": "book/batch-44/48",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        19.0,
+        13.0,
+        2.429
+      ],
+      "dimensions_cm": {
+        "length": 78.13,
+        "width": 51.25,
+        "height": 13.62
+      },
+      "volumetric_weight_kg": 10.9103,
+      "dimension_errors_cm": {
+        "error_length": 59.13,
+        "error_width": 38.25,
+        "error_height": 11.19,
+        "mae_cm": 36.19
+      },
+      "volumetric_weight_error_pct": 8994.08,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1928
+    },
+    {
+      "sequence_id": "book/batch-45/47",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.036,
+        15.0,
+        2.571
+      ],
+      "dimensions_cm": {
+        "length": 21.8,
+        "width": 15.78,
+        "height": 2.46
+      },
+      "volumetric_weight_kg": 0.1691,
+      "dimension_errors_cm": {
+        "error_length": 0.24,
+        "error_width": 0.78,
+        "error_height": 0.11,
+        "mae_cm": 0.38
+      },
+      "volumetric_weight_error_pct": -0.52,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.2427,
+      "latency_seconds": 1.7899
+    },
+    {
+      "sequence_id": "book/batch-45/47",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.036,
+        15.0,
+        2.571
+      ],
+      "dimensions_cm": {
+        "length": 13.84,
+        "width": 12.72,
+        "height": 2.77
+      },
+      "volumetric_weight_kg": 0.0976,
+      "dimension_errors_cm": {
+        "error_length": 8.2,
+        "error_width": 2.28,
+        "error_height": 0.2,
+        "mae_cm": 3.56
+      },
+      "volumetric_weight_error_pct": -42.58,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.1772,
+      "latency_seconds": 0.1942
+    },
+    {
+      "sequence_id": "book/batch-46/44",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        17.0,
+        12.0,
+        2.0
+      ],
+      "dimensions_cm": {
+        "length": 17.37,
+        "width": 12.23,
+        "height": 3.03
+      },
+      "volumetric_weight_kg": 0.1286,
+      "dimension_errors_cm": {
+        "error_length": 0.37,
+        "error_width": 0.23,
+        "error_height": 1.03,
+        "mae_cm": 0.54
+      },
+      "volumetric_weight_error_pct": 57.6,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.6194,
+      "latency_seconds": 1.5253
+    },
+    {
+      "sequence_id": "book/batch-46/44",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        17.0,
+        12.0,
+        2.0
+      ],
+      "dimensions_cm": {
+        "length": 20.01,
+        "width": 15.71,
+        "height": 3.61
+      },
+      "volumetric_weight_kg": 0.227,
+      "dimension_errors_cm": {
+        "error_length": 3.01,
+        "error_width": 3.71,
+        "error_height": 1.61,
+        "mae_cm": 2.78
+      },
+      "volumetric_weight_error_pct": 178.19,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.1573,
+      "latency_seconds": 0.2221
+    },
+    {
+      "sequence_id": "book/batch-50/46",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "sift_dlt_triangulation",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.357,
+        15.643,
+        2.0
+      ],
+      "dimensions_cm": {
+        "length": 167.58,
+        "width": 71.13,
+        "height": 27.84
+      },
+      "volumetric_weight_kg": 66.3758,
+      "dimension_errors_cm": {
+        "error_length": 145.22,
+        "error_width": 55.49,
+        "error_height": 25.84,
+        "mae_cm": 75.52
+      },
+      "volumetric_weight_error_pct": 47347.94,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0021,
+      "latency_seconds": 3.6053
+    },
+    {
+      "sequence_id": "book/batch-50/46",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.357,
+        15.643,
+        2.0
+      ],
+      "dimensions_cm": {
+        "length": 78.82,
+        "width": 73.25,
+        "height": 46.03
+      },
+      "volumetric_weight_kg": 53.1449,
+      "dimension_errors_cm": {
+        "error_length": 56.46,
+        "error_width": 57.61,
+        "error_height": 44.03,
+        "mae_cm": 52.7
+      },
+      "volumetric_weight_error_pct": 37889.99,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1957
+    },
+    {
+      "sequence_id": "book/batch-5/22",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "sift_dlt_triangulation",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        24.0,
+        18.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 271.3,
+        "width": 161.98,
+        "height": 131.25
+      },
+      "volumetric_weight_kg": 1153.5803,
+      "dimension_errors_cm": {
+        "error_length": 247.3,
+        "error_width": 143.98,
+        "error_height": 125.25,
+        "mae_cm": 172.18
+      },
+      "volumetric_weight_error_pct": 222427.07,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0004,
+      "latency_seconds": 2.9099
+    },
+    {
+      "sequence_id": "book/batch-5/22",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        24.0,
+        18.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 49.02,
+        "width": 12.97,
+        "height": 5.85
+      },
+      "volumetric_weight_kg": 0.744,
+      "dimension_errors_cm": {
+        "error_length": 25.02,
+        "error_width": 5.03,
+        "error_height": 0.15,
+        "mae_cm": 10.07
+      },
+      "volumetric_weight_error_pct": 43.52,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1549
+    },
+    {
+      "sequence_id": "book/batch-5/39",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "REJECTED",
+      "reason_code": "INCONSISTENT_CORNERS",
+      "solver_path": "direct_8_corner_pose_rejected",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        23.0,
+        16.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "volumetric_weight_kg": 0.0,
+      "dimension_errors_cm": {
+        "error_length": null,
+        "error_width": null,
+        "error_height": null,
+        "mae_cm": null
+      },
+      "volumetric_weight_error_pct": null,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 1.7703
+    },
+    {
+      "sequence_id": "book/batch-5/39",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        23.0,
+        16.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 261.94,
+        "width": 48.93,
+        "height": 1.5
+      },
+      "volumetric_weight_kg": 3.8449,
+      "dimension_errors_cm": {
+        "error_length": 238.94,
+        "error_width": 32.93,
+        "error_height": 2.5,
+        "mae_cm": 91.46
+      },
+      "volumetric_weight_error_pct": 1206.01,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1936
+    },
+    {
+      "sequence_id": "book/batch-7/31",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        25.0,
+        21.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 24.66,
+        "width": 20.73,
+        "height": 5.53
+      },
+      "volumetric_weight_kg": 0.5652,
+      "dimension_errors_cm": {
+        "error_length": 0.34,
+        "error_width": 0.27,
+        "error_height": 0.47,
+        "mae_cm": 0.36
+      },
+      "volumetric_weight_error_pct": -10.29,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.6388,
+      "latency_seconds": 1.4933
+    },
+    {
+      "sequence_id": "book/batch-7/31",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        25.0,
+        21.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 23.72,
+        "width": 20.33,
+        "height": 3.88
+      },
+      "volumetric_weight_kg": 0.3737,
+      "dimension_errors_cm": {
+        "error_length": 1.28,
+        "error_width": 0.67,
+        "error_height": 2.12,
+        "mae_cm": 1.36
+      },
+      "volumetric_weight_error_pct": -40.68,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.1222,
+      "latency_seconds": 0.1617
+    },
+    {
+      "sequence_id": "book/batch-8/42",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        15.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 18.78,
+        "width": 13.61,
+        "height": 3.25
+      },
+      "volumetric_weight_kg": 0.166,
+      "dimension_errors_cm": {
+        "error_length": 2.22,
+        "error_width": 1.39,
+        "error_height": 0.75,
+        "mae_cm": 1.45
+      },
+      "volumetric_weight_error_pct": -34.13,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.658,
+      "latency_seconds": 1.6366
+    },
+    {
+      "sequence_id": "book/batch-8/42",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        15.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 23.64,
+        "width": 16.54,
+        "height": 2.0
+      },
+      "volumetric_weight_kg": 0.1564,
+      "dimension_errors_cm": {
+        "error_length": 2.64,
+        "error_width": 1.54,
+        "error_height": 2.0,
+        "mae_cm": 2.06
+      },
+      "volumetric_weight_error_pct": -37.94,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0146,
+      "latency_seconds": 0.1841
+    },
+    {
+      "sequence_id": "book/batch-8/44",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.0,
+        14.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 22.58,
+        "width": 14.51,
+        "height": 3.54
+      },
+      "volumetric_weight_kg": 0.2321,
+      "dimension_errors_cm": {
+        "error_length": 0.58,
+        "error_width": 0.51,
+        "error_height": 0.46,
+        "mae_cm": 0.52
+      },
+      "volumetric_weight_error_pct": -5.8,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.6871,
+      "latency_seconds": 1.4814
+    },
+    {
+      "sequence_id": "book/batch-8/44",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "INVALID_CUBOID_FIT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        22.0,
+        14.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 101.3,
+        "width": 6.55,
+        "height": 1.5
+      },
+      "volumetric_weight_kg": 0.199,
+      "dimension_errors_cm": {
+        "error_length": 79.3,
+        "error_width": 7.45,
+        "error_height": 2.5,
+        "mae_cm": 29.75
+      },
+      "volumetric_weight_error_pct": -19.24,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.2539
+    },
+    {
+      "sequence_id": "book/batch-9/44",
+      "category": "book",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        20.0,
+        14.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 19.89,
+        "width": 12.7,
+        "height": 3.93
+      },
+      "volumetric_weight_kg": 0.1986,
+      "dimension_errors_cm": {
+        "error_length": 0.11,
+        "error_width": 1.3,
+        "error_height": 1.07,
+        "mae_cm": 0.83
+      },
+      "volumetric_weight_error_pct": -29.07,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.6895,
+      "latency_seconds": 1.6506
+    },
+    {
+      "sequence_id": "book/batch-9/44",
+      "category": "book",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        20.0,
+        14.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 19.72,
+        "width": 9.95,
+        "height": 2.92
+      },
+      "volumetric_weight_kg": 0.1147,
+      "dimension_errors_cm": {
+        "error_length": 0.28,
+        "error_width": 4.05,
+        "error_height": 2.08,
+        "mae_cm": 2.14
+      },
+      "volumetric_weight_error_pct": -59.04,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.3003,
+      "latency_seconds": 0.2814
+    },
+    {
+      "sequence_id": "cereal_box/batch-10/45",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "sift_dlt_triangulation",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.0,
+        22.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 31.13,
+        "width": 21.36,
+        "height": 3.09
+      },
+      "volumetric_weight_kg": 0.411,
+      "dimension_errors_cm": {
+        "error_length": 4.13,
+        "error_width": 0.64,
+        "error_height": 1.91,
+        "mae_cm": 2.23
+      },
+      "volumetric_weight_error_pct": -30.81,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.3151,
+      "latency_seconds": 2.8949
+    },
+    {
+      "sequence_id": "cereal_box/batch-10/45",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.0,
+        22.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 10.1,
+        "width": 5.24,
+        "height": 2.0
+      },
+      "volumetric_weight_kg": 0.0212,
+      "dimension_errors_cm": {
+        "error_length": 16.9,
+        "error_width": 16.76,
+        "error_height": 3.0,
+        "mae_cm": 12.22
+      },
+      "volumetric_weight_error_pct": -96.43,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1466
+    },
+    {
+      "sequence_id": "cereal_box/batch-11/16",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        24.0,
+        16.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 23.7,
+        "width": 16.18,
+        "height": 6.85
+      },
+      "volumetric_weight_kg": 0.525,
+      "dimension_errors_cm": {
+        "error_length": 0.3,
+        "error_width": 0.18,
+        "error_height": 0.85,
+        "mae_cm": 0.44
+      },
+      "volumetric_weight_error_pct": 13.93,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.8194,
+      "latency_seconds": 1.5209
+    },
+    {
+      "sequence_id": "cereal_box/batch-11/16",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "INVALID_CUBOID_FIT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        24.0,
+        16.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 21.02,
+        "width": 6.9,
+        "height": 5.56
+      },
+      "volumetric_weight_kg": 0.1612,
+      "dimension_errors_cm": {
+        "error_length": 2.98,
+        "error_width": 9.1,
+        "error_height": 0.44,
+        "mae_cm": 4.17
+      },
+      "volumetric_weight_error_pct": -65.02,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.1114,
+      "latency_seconds": 0.1763
+    },
+    {
+      "sequence_id": "cereal_box/batch-13/34",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.0,
+        21.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 25.99,
+        "width": 19.99,
+        "height": 6.28
+      },
+      "volumetric_weight_kg": 0.6527,
+      "dimension_errors_cm": {
+        "error_length": 1.01,
+        "error_width": 1.01,
+        "error_height": 0.28,
+        "mae_cm": 0.77
+      },
+      "volumetric_weight_error_pct": -4.07,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.5346,
+      "latency_seconds": 1.7311
+    },
+    {
+      "sequence_id": "cereal_box/batch-13/34",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.0,
+        21.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 27.56,
+        "width": 6.97,
+        "height": 2.31
+      },
+      "volumetric_weight_kg": 0.0888,
+      "dimension_errors_cm": {
+        "error_length": 0.56,
+        "error_width": 14.03,
+        "error_height": 3.69,
+        "mae_cm": 6.09
+      },
+      "volumetric_weight_error_pct": -86.95,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0046,
+      "latency_seconds": 0.197
+    },
+    {
+      "sequence_id": "cereal_box/batch-16/21",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        29.0,
+        21.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 30.25,
+        "width": 20.18,
+        "height": 8.73
+      },
+      "volumetric_weight_kg": 1.0661,
+      "dimension_errors_cm": {
+        "error_length": 1.25,
+        "error_width": 0.82,
+        "error_height": 1.73,
+        "mae_cm": 1.27
+      },
+      "volumetric_weight_error_pct": 25.04,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.7407,
+      "latency_seconds": 2.0247
+    },
+    {
+      "sequence_id": "cereal_box/batch-16/21",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        29.0,
+        21.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 62.38,
+        "width": 59.01,
+        "height": 25.42
+      },
+      "volumetric_weight_kg": 18.718,
+      "dimension_errors_cm": {
+        "error_length": 33.38,
+        "error_width": 38.01,
+        "error_height": 18.42,
+        "mae_cm": 29.94
+      },
+      "volumetric_weight_error_pct": 2095.4,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1427
+    },
+    {
+      "sequence_id": "cereal_box/batch-16/32",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        14.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 21.41,
+        "width": 13.62,
+        "height": 6.35
+      },
+      "volumetric_weight_kg": 0.3701,
+      "dimension_errors_cm": {
+        "error_length": 0.41,
+        "error_width": 0.38,
+        "error_height": 0.65,
+        "mae_cm": 0.48
+      },
+      "volumetric_weight_error_pct": -10.08,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.8669,
+      "latency_seconds": 1.4671
+    },
+    {
+      "sequence_id": "cereal_box/batch-16/32",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        14.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 100.3,
+        "width": 60.7,
+        "height": 23.55
+      },
+      "volumetric_weight_kg": 28.6821,
+      "dimension_errors_cm": {
+        "error_length": 79.3,
+        "error_width": 46.7,
+        "error_height": 16.55,
+        "mae_cm": 47.52
+      },
+      "volumetric_weight_error_pct": 6868.44,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1524
+    },
+    {
+      "sequence_id": "cereal_box/batch-16/39",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        23.0,
+        15.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 21.14,
+        "width": 14.46,
+        "height": 5.57
+      },
+      "volumetric_weight_kg": 0.3404,
+      "dimension_errors_cm": {
+        "error_length": 1.86,
+        "error_width": 0.54,
+        "error_height": 0.57,
+        "mae_cm": 0.99
+      },
+      "volumetric_weight_error_pct": -1.33,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.6673,
+      "latency_seconds": 1.6211
+    },
+    {
+      "sequence_id": "cereal_box/batch-16/39",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        23.0,
+        15.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 72.94,
+        "width": 48.58,
+        "height": 20.26
+      },
+      "volumetric_weight_kg": 14.3577,
+      "dimension_errors_cm": {
+        "error_length": 49.94,
+        "error_width": 33.58,
+        "error_height": 15.26,
+        "mae_cm": 32.93
+      },
+      "volumetric_weight_error_pct": 4061.65,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1762
+    },
+    {
+      "sequence_id": "cereal_box/batch-16/7",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        30.0,
+        20.0,
+        11.0
+      ],
+      "dimensions_cm": {
+        "length": 30.18,
+        "width": 19.81,
+        "height": 10.62
+      },
+      "volumetric_weight_kg": 1.27,
+      "dimension_errors_cm": {
+        "error_length": 0.18,
+        "error_width": 0.19,
+        "error_height": 0.38,
+        "mae_cm": 0.25
+      },
+      "volumetric_weight_error_pct": -3.79,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.8588,
+      "latency_seconds": 1.8156
+    },
+    {
+      "sequence_id": "cereal_box/batch-16/7",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        30.0,
+        20.0,
+        11.0
+      ],
+      "dimensions_cm": {
+        "length": 85.95,
+        "width": 63.76,
+        "height": 18.55
+      },
+      "volumetric_weight_kg": 20.3338,
+      "dimension_errors_cm": {
+        "error_length": 55.95,
+        "error_width": 43.76,
+        "error_height": 7.55,
+        "mae_cm": 35.75
+      },
+      "volumetric_weight_error_pct": 1440.44,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1837
+    },
+    {
+      "sequence_id": "cereal_box/batch-1/36",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        28.0,
+        20.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 28.47,
+        "width": 19.17,
+        "height": 5.93
+      },
+      "volumetric_weight_kg": 0.6467,
+      "dimension_errors_cm": {
+        "error_length": 0.47,
+        "error_width": 0.83,
+        "error_height": 0.93,
+        "mae_cm": 0.74
+      },
+      "volumetric_weight_error_pct": 15.48,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.7623,
+      "latency_seconds": 1.3571
+    },
+    {
+      "sequence_id": "cereal_box/batch-1/36",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "INVALID_CUBOID_FIT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        28.0,
+        20.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 234.0,
+        "width": 148.8,
+        "height": 62.63
+      },
+      "volumetric_weight_kg": 436.1448,
+      "dimension_errors_cm": {
+        "error_length": 206.0,
+        "error_width": 128.8,
+        "error_height": 57.63,
+        "mae_cm": 130.81
+      },
+      "volumetric_weight_error_pct": 77783.0,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1848
+    },
+    {
+      "sequence_id": "cereal_box/batch-20/48",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        17.0,
+        13.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 15.12,
+        "width": 12.59,
+        "height": 3.34
+      },
+      "volumetric_weight_kg": 0.1274,
+      "dimension_errors_cm": {
+        "error_length": 1.88,
+        "error_width": 0.41,
+        "error_height": 2.66,
+        "mae_cm": 1.65
+      },
+      "volumetric_weight_error_pct": -51.96,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.2437,
+      "latency_seconds": 1.8572
+    },
+    {
+      "sequence_id": "cereal_box/batch-20/48",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        17.0,
+        13.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 13.88,
+        "width": 9.47,
+        "height": 6.31
+      },
+      "volumetric_weight_kg": 0.1659,
+      "dimension_errors_cm": {
+        "error_length": 3.12,
+        "error_width": 3.53,
+        "error_height": 0.31,
+        "mae_cm": 2.32
+      },
+      "volumetric_weight_error_pct": -37.44,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.1744,
+      "latency_seconds": 0.1923
+    },
+    {
+      "sequence_id": "cereal_box/batch-24/2",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        28.0,
+        20.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 27.97,
+        "width": 20.02,
+        "height": 6.61
+      },
+      "volumetric_weight_kg": 0.7408,
+      "dimension_errors_cm": {
+        "error_length": 0.03,
+        "error_width": 0.02,
+        "error_height": 0.61,
+        "mae_cm": 0.22
+      },
+      "volumetric_weight_error_pct": 10.24,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.7615,
+      "latency_seconds": 1.5599
+    },
+    {
+      "sequence_id": "cereal_box/batch-24/2",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "INVALID_CUBOID_FIT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        28.0,
+        20.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 106.51,
+        "width": 69.07,
+        "height": 24.0
+      },
+      "volumetric_weight_kg": 35.3061,
+      "dimension_errors_cm": {
+        "error_length": 78.51,
+        "error_width": 49.07,
+        "error_height": 18.0,
+        "mae_cm": 48.53
+      },
+      "volumetric_weight_error_pct": 5153.88,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1986
+    },
+    {
+      "sequence_id": "cereal_box/batch-26/47",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        15.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 21.32,
+        "width": 15.79,
+        "height": 6.48
+      },
+      "volumetric_weight_kg": 0.4364,
+      "dimension_errors_cm": {
+        "error_length": 0.32,
+        "error_width": 0.79,
+        "error_height": 0.48,
+        "mae_cm": 0.53
+      },
+      "volumetric_weight_error_pct": 15.45,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.827,
+      "latency_seconds": 1.535
+    },
+    {
+      "sequence_id": "cereal_box/batch-26/47",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "INVALID_CUBOID_FIT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        15.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 26.09,
+        "width": 22.22,
+        "height": 19.36
+      },
+      "volumetric_weight_kg": 2.2445,
+      "dimension_errors_cm": {
+        "error_length": 5.09,
+        "error_width": 7.22,
+        "error_height": 13.36,
+        "mae_cm": 8.56
+      },
+      "volumetric_weight_error_pct": 493.78,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.097,
+      "latency_seconds": 0.2377
+    },
+    {
+      "sequence_id": "cereal_box/batch-28/34",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        13.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 21.48,
+        "width": 12.08,
+        "height": 5.77
+      },
+      "volumetric_weight_kg": 0.2993,
+      "dimension_errors_cm": {
+        "error_length": 0.48,
+        "error_width": 0.92,
+        "error_height": 0.77,
+        "mae_cm": 0.72
+      },
+      "volumetric_weight_error_pct": 9.63,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.7853,
+      "latency_seconds": 1.5957
+    },
+    {
+      "sequence_id": "cereal_box/batch-28/34",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        21.0,
+        13.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 102.72,
+        "width": 60.46,
+        "height": 26.64
+      },
+      "volumetric_weight_kg": 33.0832,
+      "dimension_errors_cm": {
+        "error_length": 81.72,
+        "error_width": 47.46,
+        "error_height": 21.64,
+        "mae_cm": 50.27
+      },
+      "volumetric_weight_error_pct": 12018.39,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1813
+    },
+    {
+      "sequence_id": "cereal_box/batch-2/24",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        17.0,
+        16.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 18.04,
+        "width": 15.84,
+        "height": 4.12
+      },
+      "volumetric_weight_kg": 0.2353,
+      "dimension_errors_cm": {
+        "error_length": 1.04,
+        "error_width": 0.16,
+        "error_height": 0.88,
+        "mae_cm": 0.69
+      },
+      "volumetric_weight_error_pct": -13.49,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.7314,
+      "latency_seconds": 1.2937
+    },
+    {
+      "sequence_id": "cereal_box/batch-2/24",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        17.0,
+        16.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 3.29,
+        "width": 2.0,
+        "height": 1.5
+      },
+      "volumetric_weight_kg": 0.002,
+      "dimension_errors_cm": {
+        "error_length": 13.71,
+        "error_width": 14.0,
+        "error_height": 3.5,
+        "mae_cm": 10.4
+      },
+      "volumetric_weight_error_pct": -99.26,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.2216
+    },
+    {
+      "sequence_id": "cereal_box/batch-30/20",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.0,
+        19.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 26.61,
+        "width": 19.43,
+        "height": 8.13
+      },
+      "volumetric_weight_kg": 0.8403,
+      "dimension_errors_cm": {
+        "error_length": 0.39,
+        "error_width": 0.43,
+        "error_height": 1.13,
+        "mae_cm": 0.65
+      },
+      "volumetric_weight_error_pct": 17.0,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.6901,
+      "latency_seconds": 1.5659
+    },
+    {
+      "sequence_id": "cereal_box/batch-30/20",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "INVALID_CUBOID_FIT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        27.0,
+        19.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 37.86,
+        "width": 34.76,
+        "height": 29.51
+      },
+      "volumetric_weight_kg": 7.7653,
+      "dimension_errors_cm": {
+        "error_length": 10.86,
+        "error_width": 15.76,
+        "error_height": 22.51,
+        "mae_cm": 16.38
+      },
+      "volumetric_weight_error_pct": 981.22,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1951
+    },
+    {
+      "sequence_id": "cereal_box/batch-30/48",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "REJECTED",
+      "reason_code": "INCONSISTENT_CORNERS",
+      "solver_path": "direct_8_corner_pose_rejected",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        32.0,
+        26.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "volumetric_weight_kg": 0.0,
+      "dimension_errors_cm": {
+        "error_length": null,
+        "error_width": null,
+        "error_height": null,
+        "mae_cm": null
+      },
+      "volumetric_weight_error_pct": null,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 1.6392
+    },
+    {
+      "sequence_id": "cereal_box/batch-30/48",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        32.0,
+        26.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 44.67,
+        "width": 38.15,
+        "height": 6.51
+      },
+      "volumetric_weight_kg": 2.2181,
+      "dimension_errors_cm": {
+        "error_length": 12.67,
+        "error_width": 12.15,
+        "error_height": 0.49,
+        "mae_cm": 8.44
+      },
+      "volumetric_weight_error_pct": 90.43,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0898,
+      "latency_seconds": 0.1942
+    },
+    {
+      "sequence_id": "cereal_box/batch-31/32",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        33.0,
+        25.0,
+        8.0
+      ],
+      "dimensions_cm": {
+        "length": 33.59,
+        "width": 25.21,
+        "height": 8.16
+      },
+      "volumetric_weight_kg": 1.3824,
+      "dimension_errors_cm": {
+        "error_length": 0.59,
+        "error_width": 0.21,
+        "error_height": 0.16,
+        "mae_cm": 0.32
+      },
+      "volumetric_weight_error_pct": 4.73,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.8676,
+      "latency_seconds": 1.4064
+    },
+    {
+      "sequence_id": "cereal_box/batch-31/32",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        33.0,
+        25.0,
+        8.0
+      ],
+      "dimensions_cm": {
+        "length": 35.14,
+        "width": 26.94,
+        "height": 8.31
+      },
+      "volumetric_weight_kg": 1.5728,
+      "dimension_errors_cm": {
+        "error_length": 2.14,
+        "error_width": 1.94,
+        "error_height": 0.31,
+        "mae_cm": 1.46
+      },
+      "volumetric_weight_error_pct": 19.15,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.3989,
+      "latency_seconds": 0.2067
+    },
+    {
+      "sequence_id": "cereal_box/batch-33/2",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        26.0,
+        20.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 24.85,
+        "width": 19.42,
+        "height": 10.29
+      },
+      "volumetric_weight_kg": 0.9932,
+      "dimension_errors_cm": {
+        "error_length": 1.15,
+        "error_width": 0.58,
+        "error_height": 4.29,
+        "mae_cm": 2.01
+      },
+      "volumetric_weight_error_pct": 59.17,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.5341,
+      "latency_seconds": 1.7465
+    },
+    {
+      "sequence_id": "cereal_box/batch-33/2",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        26.0,
+        20.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 20.9,
+        "width": 18.25,
+        "height": 15.63
+      },
+      "volumetric_weight_kg": 1.1919,
+      "dimension_errors_cm": {
+        "error_length": 5.1,
+        "error_width": 1.75,
+        "error_height": 9.63,
+        "mae_cm": 5.49
+      },
+      "volumetric_weight_error_pct": 91.01,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0307,
+      "latency_seconds": 0.259
+    },
+    {
+      "sequence_id": "cereal_box/batch-36/6",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        25.0,
+        20.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 20.95,
+        "width": 20.91,
+        "height": 8.73
+      },
+      "volumetric_weight_kg": 0.765,
+      "dimension_errors_cm": {
+        "error_length": 4.05,
+        "error_width": 0.91,
+        "error_height": 3.73,
+        "mae_cm": 2.9
+      },
+      "volumetric_weight_error_pct": 53.0,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.4616,
+      "latency_seconds": 2.0126
+    },
+    {
+      "sequence_id": "cereal_box/batch-36/6",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        25.0,
+        20.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 43.04,
+        "width": 24.23,
+        "height": 9.78
+      },
+      "volumetric_weight_kg": 2.0391,
+      "dimension_errors_cm": {
+        "error_length": 18.04,
+        "error_width": 4.23,
+        "error_height": 4.78,
+        "mae_cm": 9.02
+      },
+      "volumetric_weight_error_pct": 307.82,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0041,
+      "latency_seconds": 0.154
+    },
+    {
+      "sequence_id": "cereal_box/batch-4/18",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        20.0,
+        15.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 18.87,
+        "width": 14.5,
+        "height": 4.61
+      },
+      "volumetric_weight_kg": 0.2525,
+      "dimension_errors_cm": {
+        "error_length": 1.13,
+        "error_width": 0.5,
+        "error_height": 0.39,
+        "mae_cm": 0.67
+      },
+      "volumetric_weight_error_pct": -15.83,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.6759,
+      "latency_seconds": 1.2754
+    },
+    {
+      "sequence_id": "cereal_box/batch-4/18",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        20.0,
+        15.0,
+        5.0
+      ],
+      "dimensions_cm": {
+        "length": 15.7,
+        "width": 2.35,
+        "height": 2.0
+      },
+      "volumetric_weight_kg": 0.0148,
+      "dimension_errors_cm": {
+        "error_length": 4.3,
+        "error_width": 12.65,
+        "error_height": 3.0,
+        "mae_cm": 6.65
+      },
+      "volumetric_weight_error_pct": -95.07,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.025,
+      "latency_seconds": 0.2165
+    },
+    {
+      "sequence_id": "cereal_box/batch-4/2",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        33.0,
+        23.0,
+        8.0
+      ],
+      "dimensions_cm": {
+        "length": 30.15,
+        "width": 24.97,
+        "height": 6.26
+      },
+      "volumetric_weight_kg": 0.9431,
+      "dimension_errors_cm": {
+        "error_length": 2.85,
+        "error_width": 1.97,
+        "error_height": 1.74,
+        "mae_cm": 2.19
+      },
+      "volumetric_weight_error_pct": -22.34,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.5714,
+      "latency_seconds": 1.6845
+    },
+    {
+      "sequence_id": "cereal_box/batch-4/2",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        33.0,
+        23.0,
+        8.0
+      ],
+      "dimensions_cm": {
+        "length": 23.46,
+        "width": 3.35,
+        "height": 2.0
+      },
+      "volumetric_weight_kg": 0.0315,
+      "dimension_errors_cm": {
+        "error_length": 9.54,
+        "error_width": 19.65,
+        "error_height": 6.0,
+        "mae_cm": 11.73
+      },
+      "volumetric_weight_error_pct": -97.41,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0144,
+      "latency_seconds": 0.206
+    },
+    {
+      "sequence_id": "cereal_box/batch-5/13",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        29.0,
+        20.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 29.89,
+        "width": 20.12,
+        "height": 6.39
+      },
+      "volumetric_weight_kg": 0.7683,
+      "dimension_errors_cm": {
+        "error_length": 0.89,
+        "error_width": 0.12,
+        "error_height": 0.61,
+        "mae_cm": 0.54
+      },
+      "volumetric_weight_error_pct": -5.38,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.8278,
+      "latency_seconds": 1.6875
+    },
+    {
+      "sequence_id": "cereal_box/batch-5/13",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        29.0,
+        20.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 56.84,
+        "width": 46.33,
+        "height": 12.61
+      },
+      "volumetric_weight_kg": 6.6388,
+      "dimension_errors_cm": {
+        "error_length": 27.84,
+        "error_width": 26.33,
+        "error_height": 5.61,
+        "mae_cm": 19.93
+      },
+      "volumetric_weight_error_pct": 717.59,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1811
+    },
+    {
+      "sequence_id": "cereal_box/batch-6/13",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        29.0,
+        20.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 29.96,
+        "width": 21.74,
+        "height": 6.44
+      },
+      "volumetric_weight_kg": 0.8382,
+      "dimension_errors_cm": {
+        "error_length": 0.96,
+        "error_width": 1.74,
+        "error_height": 0.56,
+        "mae_cm": 1.09
+      },
+      "volumetric_weight_error_pct": 3.23,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.7755,
+      "latency_seconds": 1.7127
+    },
+    {
+      "sequence_id": "cereal_box/batch-6/13",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        29.0,
+        20.0,
+        7.0
+      ],
+      "dimensions_cm": {
+        "length": 27.26,
+        "width": 21.67,
+        "height": 7.53
+      },
+      "volumetric_weight_kg": 0.8899,
+      "dimension_errors_cm": {
+        "error_length": 1.74,
+        "error_width": 1.67,
+        "error_height": 0.53,
+        "mae_cm": 1.31
+      },
+      "volumetric_weight_error_pct": 9.59,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.6857,
+      "latency_seconds": 0.1917
+    },
+    {
+      "sequence_id": "cereal_box/batch-7/39",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "REJECTED",
+      "reason_code": "BOX_TRUNCATED",
+      "solver_path": "sift_dlt_triangulation",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        26.0,
+        19.0,
+        8.0
+      ],
+      "dimensions_cm": {
+        "length": 21.79,
+        "width": 17.05,
+        "height": 2.95
+      },
+      "volumetric_weight_kg": 0.219,
+      "dimension_errors_cm": {
+        "error_length": 4.21,
+        "error_width": 1.95,
+        "error_height": 5.05,
+        "mae_cm": 3.74
+      },
+      "volumetric_weight_error_pct": -72.29,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.1204,
+      "latency_seconds": 1.5182
+    },
+    {
+      "sequence_id": "cereal_box/batch-7/39",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        26.0,
+        19.0,
+        8.0
+      ],
+      "dimensions_cm": {
+        "length": 10.72,
+        "width": 5.62,
+        "height": 5.11
+      },
+      "volumetric_weight_kg": 0.0615,
+      "dimension_errors_cm": {
+        "error_length": 15.28,
+        "error_width": 13.38,
+        "error_height": 2.89,
+        "mae_cm": 10.52
+      },
+      "volumetric_weight_error_pct": -92.22,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0201,
+      "latency_seconds": 0.1966
+    },
+    {
+      "sequence_id": "cereal_box/batch-8/16",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        17.0,
+        14.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 17.51,
+        "width": 13.98,
+        "height": 5.23
+      },
+      "volumetric_weight_kg": 0.2562,
+      "dimension_errors_cm": {
+        "error_length": 0.51,
+        "error_width": 0.02,
+        "error_height": 0.77,
+        "mae_cm": 0.43
+      },
+      "volumetric_weight_error_pct": -10.29,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.7691,
+      "latency_seconds": 1.581
+    },
+    {
+      "sequence_id": "cereal_box/batch-8/16",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        17.0,
+        14.0,
+        6.0
+      ],
+      "dimensions_cm": {
+        "length": 12.87,
+        "width": 8.93,
+        "height": 2.0
+      },
+      "volumetric_weight_kg": 0.046,
+      "dimension_errors_cm": {
+        "error_length": 4.13,
+        "error_width": 5.07,
+        "error_height": 4.0,
+        "mae_cm": 4.4
+      },
+      "volumetric_weight_error_pct": -83.89,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0532,
+      "latency_seconds": 0.1599
+    },
+    {
+      "sequence_id": "cereal_box/batch-9/42",
+      "category": "cereal_box",
+      "method": "METHOD_A_MULTIVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "direct_8_corner_pose_multiview",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        15.0,
+        12.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 14.2,
+        "width": 12.18,
+        "height": 4.28
+      },
+      "volumetric_weight_kg": 0.148,
+      "dimension_errors_cm": {
+        "error_length": 0.8,
+        "error_width": 0.18,
+        "error_height": 0.28,
+        "mae_cm": 0.42
+      },
+      "volumetric_weight_error_pct": 2.78,
+      "volumetric_weight_within_15_pct": true,
+      "iou_3d": 0.7861,
+      "latency_seconds": 1.48
+    },
+    {
+      "sequence_id": "cereal_box/batch-9/42",
+      "category": "cereal_box",
+      "method": "METHOD_B_SINGLEVIEW",
+      "status": "ACCEPTED",
+      "reason_code": "ACCEPT",
+      "solver_path": "singleview_ar_plane",
+      "gt_invalid": false,
+      "gt_dimensions_cm": [
+        15.0,
+        12.0,
+        4.0
+      ],
+      "dimensions_cm": {
+        "length": 90.08,
+        "width": 15.4,
+        "height": 10.38
+      },
+      "volumetric_weight_kg": 2.8818,
+      "dimension_errors_cm": {
+        "error_length": 75.08,
+        "error_width": 3.4,
+        "error_height": 6.38,
+        "mae_cm": 28.29
+      },
+      "volumetric_weight_error_pct": 1901.25,
+      "volumetric_weight_within_15_pct": false,
+      "iou_3d": 0.0,
+      "latency_seconds": 0.1795
+    }
+  ],
+  "negative_summary": {
+    "total_sequences": 15,
+    "false_accept_count": 0,
+    "false_accept_rate_pct": 0.0,
+    "rejection_rate_pct": 100.0,
+    "by_category": {
+      "bottle": {
+        "total": 5,
+        "false_accepts": 0,
+        "rejection_rate_pct": 100.0,
+        "reason_codes": {
+          "UNSUPPORTED_OBJECT": 5
+        }
+      },
+      "cup": {
+        "total": 5,
+        "false_accepts": 0,
+        "rejection_rate_pct": 100.0,
+        "reason_codes": {
+          "UNSUPPORTED_OBJECT": 5
+        }
+      },
+      "shoe": {
+        "total": 5,
+        "false_accepts": 0,
+        "rejection_rate_pct": 100.0,
+        "reason_codes": {
+          "UNSUPPORTED_OBJECT": 4,
+          "INCONSISTENT_CORNERS": 1
+        }
+      }
+    },
+    "sequences": [
+      {
+        "sequence_id": "bottle/batch-14/5",
+        "category": "bottle",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.8289
+      },
+      {
+        "sequence_id": "bottle/batch-33/40",
+        "category": "bottle",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.7105
+      },
+      {
+        "sequence_id": "bottle/batch-4/18",
+        "category": "bottle",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.853
+      },
+      {
+        "sequence_id": "bottle/batch-43/18",
+        "category": "bottle",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 2.2472
+      },
+      {
+        "sequence_id": "bottle/batch-5/5",
+        "category": "bottle",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.8147
+      },
+      {
+        "sequence_id": "cup/batch-34/25",
+        "category": "cup",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.6924
+      },
+      {
+        "sequence_id": "cup/batch-38/23",
+        "category": "cup",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.631
+      },
+      {
+        "sequence_id": "cup/batch-4/31",
+        "category": "cup",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.9936
+      },
+      {
+        "sequence_id": "cup/batch-6/6",
+        "category": "cup",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.8946
+      },
+      {
+        "sequence_id": "cup/batch-8/37",
+        "category": "cup",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.7957
+      },
+      {
+        "sequence_id": "shoe/batch-21/19",
+        "category": "shoe",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.7899
+      },
+      {
+        "sequence_id": "shoe/batch-32/18",
+        "category": "shoe",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 1.7005
+      },
+      {
+        "sequence_id": "shoe/batch-41/16",
+        "category": "shoe",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 2.0866
+      },
+      {
+        "sequence_id": "shoe/batch-41/31",
+        "category": "shoe",
+        "status": "REJECTED",
+        "reason_code": "UNSUPPORTED_OBJECT",
+        "solver_path": "unsupported_object_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 2.0764
+      },
+      {
+        "sequence_id": "shoe/batch-9/35",
+        "category": "shoe",
+        "status": "REJECTED",
+        "reason_code": "INCONSISTENT_CORNERS",
+        "solver_path": "direct_8_corner_pose_rejected",
+        "dimensions_cm": {
+          "length": 0.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "latency_seconds": 2.2825
+      }
+    ]
+  }
+}

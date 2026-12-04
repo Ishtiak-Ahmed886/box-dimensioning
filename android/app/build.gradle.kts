@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,22 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
 }
+
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.isFile) {
+        keystorePropsFile.inputStream().use { load(it) }
+    }
+}
+val relStorePath = System.getenv("BOXMEASURE_KEYSTORE_PATH") ?: keystoreProps.getProperty("storeFile")
+val relStorePassword = System.getenv("BOXMEASURE_KEYSTORE_PASSWORD") ?: keystoreProps.getProperty("storePassword")
+val relKeyAlias = System.getenv("BOXMEASURE_KEY_ALIAS") ?: keystoreProps.getProperty("keyAlias")
+val relKeyPassword = System.getenv("BOXMEASURE_KEY_PASSWORD") ?: keystoreProps.getProperty("keyPassword")
+val hasReleaseSigning = !relStorePath.isNullOrBlank() &&
+    !relStorePassword.isNullOrBlank() &&
+    !relKeyAlias.isNullOrBlank() &&
+    !relKeyPassword.isNullOrBlank() &&
+    file(relStorePath).isFile
 
 android {
     namespace = "com.boxmeasure.ai"
@@ -16,7 +34,18 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.boxmeasure.ai.BoxMeasureDeviceRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(relStorePath!!)
+                storePassword = relStorePassword
+                keyAlias = relKeyAlias
+                keyPassword = relKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -26,6 +55,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             isMinifyEnabled = false
@@ -43,7 +75,7 @@ android {
         compose = true
     }
     androidResources {
-        noCompress += listOf("tflite", "lite")
+        noCompress += listOf("tflite", "lite", "mp4")
     }
 }
 
@@ -76,4 +108,5 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.junit)
 }

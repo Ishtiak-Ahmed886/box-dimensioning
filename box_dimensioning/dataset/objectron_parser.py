@@ -199,6 +199,36 @@ def parse_geometry_pbdata(filepath: str) -> List[FrameGeometry]:
     return frames
 
 
+def _is_dummy_origin_object(rot: np.ndarray, trans: np.ndarray, scale: np.ndarray) -> bool:
+    """Detects upstream placeholder anchors (identity rotation, zero translation, [1,1,1] scale)."""
+    return bool(
+        np.allclose(scale, [1.0, 1.0, 1.0], atol=1e-4)
+        and np.allclose(trans.flatten(), [0.0, 0.0, 0.0], atol=1e-4)
+        and np.allclose(rot, np.eye(3, dtype=np.float64), atol=1e-3)
+    )
+
+
+def _select_primary_object(objects) -> Optional[object]:
+    """Selects primary physical 3D object, skipping upstream [1,1,1] origin dummy anchors."""
+    if not objects:
+        return None
+    non_dummy_valid = None
+    first_valid = None
+    for cand in objects:
+        rot = np.array(cand.rotation, dtype=np.float64).reshape((3, 3))
+        trans = np.array(cand.translation, dtype=np.float64).reshape((3, 1))
+        scale = np.array(cand.scale, dtype=np.float64).flatten()
+        has_pos_scale = len(scale) == 3 and bool(np.all(np.isfinite(scale))) and float(np.min(scale)) > 0.0
+        if not has_pos_scale:
+            continue
+        if first_valid is None:
+            first_valid = cand
+        if not _is_dummy_origin_object(rot, trans, scale):
+            non_dummy_valid = cand
+            break
+    return non_dummy_valid or first_valid or objects[0]
+
+
 def parse_annotation_pbdata(filepath: str) -> Tuple[Optional[GroundTruthBox], List[Dict]]:
     """Parses annotation.pbdata file containing the Sequence annotation."""
     if not os.path.isfile(filepath):
@@ -209,8 +239,8 @@ def parse_annotation_pbdata(filepath: str) -> Tuple[Optional[GroundTruthBox], Li
         seq.ParseFromString(f.read())
 
     gt_box: Optional[GroundTruthBox] = None
-    if seq.objects:
-        obj = seq.objects[0]
+    obj = _select_primary_object(seq.objects)
+    if obj is not None:
         rot = np.array(obj.rotation, dtype=np.float64).reshape((3, 3))
         trans = np.array(obj.translation, dtype=np.float64).reshape((3, 1))
         scale = np.array(obj.scale, dtype=np.float64).flatten()

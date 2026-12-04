@@ -14,15 +14,18 @@ class QualityGate(
     private val minBlurScore: Float = 8.0f,
     private val minBaselineMeters: Float = 0.05f,
     private val maxFitResidualMeters: Float = 0.05f,
-    private val maxUncertaintyCm: Float = 3.5f,
-    private val maxOccludedCorners: Int = 3
+    private val maxUncertaintyCm: Float = 7.5f,
+    private val maxOccludedCorners: Int = 3,
+    private val minDimCm: Float = 0.5f,
+    private val maxDimCm: Float = 120.0f
 ) {
     fun isTruncated(
         detection: DetectionResult,
         imageWidth: Int,
         imageHeight: Int
     ): Boolean {
-        val margin = max(8f, 0.015f * minOf(imageWidth, imageHeight))
+        val minDim = minOf(imageWidth, imageHeight)
+        val margin = max(8f, 0.020f * minDim)
         if (detection.bboxLeft <= margin ||
             detection.bboxTop <= margin ||
             detection.bboxRight >= imageWidth - margin ||
@@ -35,6 +38,14 @@ class QualityGate(
         }
     }
 
+    fun checkDimensionBounds(lengthCm: Float, widthCm: Float, heightCm: Float): Boolean {
+        val vals = listOf(lengthCm, widthCm, heightCm)
+        if (vals.any { !it.isFinite() }) return false
+        val lo = vals.minOrNull() ?: 0f
+        val hi = vals.maxOrNull() ?: 0f
+        return lo >= minDimCm && hi <= maxDimCm
+    }
+
     fun evaluate(
         detection: DetectionResult,
         pose: ArFramePose,
@@ -43,7 +54,9 @@ class QualityGate(
         blurScore: Float,
         baselineMeters: Float,
         fitResidualMeters: Float = 0f,
-        uncertaintyCm: Float = 0f
+        uncertaintyCm: Float = 0f,
+        requireBaseline: Boolean = true,
+        dimensionsCm: Triple<Float, Float, Float>? = null
     ): QualityReport {
         val blurry = blurScore < minBlurScore
         val truncated = isTruncated(detection, imageWidth, imageHeight)
@@ -79,8 +92,11 @@ class QualityGate(
         }
         if (blurry) return reject(QualityReason.FRAME_TOO_BLURRY)
         if (truncated) return reject(QualityReason.BOX_TRUNCATED)
-        if (baselineMeters < minBaselineMeters) return reject(QualityReason.INSUFFICIENT_BASELINE)
+        if (requireBaseline && baselineMeters < minBaselineMeters) return reject(QualityReason.INSUFFICIENT_BASELINE)
         if (fitResidualMeters > maxFitResidualMeters) return reject(QualityReason.INVALID_CUBOID_FIT)
+        if (dimensionsCm != null && !checkDimensionBounds(dimensionsCm.first, dimensionsCm.second, dimensionsCm.third)) {
+            return reject(QualityReason.INVALID_CUBOID_FIT)
+        }
         if (uncertaintyCm > maxUncertaintyCm) return reject(QualityReason.EXCESSIVE_UNCERTAINTY)
 
         return QualityReport(

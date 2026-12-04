@@ -11,6 +11,7 @@ Why this works when 8-corner keypoints or sparse SIFT fail:
   directly from the AR camera baseline without SIFT depth stretch.
 """
 
+import itertools
 from typing import List, Tuple, Optional, Dict
 import numpy as np
 from scipy.optimize import least_squares
@@ -20,6 +21,29 @@ from box_dimensioning.dataset.box_geometry import Box, UNIT_BOX
 
 
 _UNIT_CORNERS_8 = UNIT_BOX[1:]  # (8, 3)
+
+
+def _build_cuboid_24_perms() -> List[List[int]]:
+    """Precomputes the 24 proper chiral rotation permutations (det(R) = +1) of the 8 cuboid corners."""
+    perms: List[List[int]] = []
+    for axes in itertools.permutations((0, 1, 2)):
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    rot = np.zeros((3, 3), dtype=np.float64)
+                    rot[0, axes[0]] = sx
+                    rot[1, axes[1]] = sy
+                    rot[2, axes[2]] = sz
+                    if round(float(np.linalg.det(rot))) == 1:
+                        rotated = _UNIT_CORNERS_8 @ rot.T
+                        perms.append([
+                            int(np.argmin(np.linalg.norm(_UNIT_CORNERS_8 - rotated[i], axis=1)))
+                            for i in range(8)
+                        ])
+    return perms
+
+
+_CUBOID_24_PERMS: List[List[int]] = _build_cuboid_24_perms()
 
 
 def _ray_from_pixel(
@@ -192,6 +216,82 @@ def _compute_box_2d_ious(
     return out_ious
 
 
+def _extract_visual_hull_and_support(
+    ref_box: Box,
+    sampled_frames: Optional[List],
+    mvp_mats: np.ndarray,
+    w_arr: np.ndarray,
+    h_arr: np.ndarray,
+    gt_boxes: np.ndarray,
+) -> Tuple[Optional[np.ndarray], Optional[float]]:
+    """Extracts foreground ARKit/ARCore 3D surface points and horizontal support plane Y."""
+    if not sampled_frames:
+        return None, None
+    pc_chunks = [
+        f.point_cloud for f in sampled_frames
+        if getattr(f, "point_cloud", None) is not None and len(f.point_cloud) > 0
+    ]
+    if not pc_chunks:
+        return None, None
+    pts = np.vstack(pc_chunks)
+    if len(pts) > 1600:
+        pts = pts[np.linspace(0, len(pts) - 1, 1600, dtype=int)]
+    d_c = np.linalg.norm(pts - ref_box.translation.reshape(1, 3), axis=1)
+    pts = pts[d_c < max(0.35, float(np.linalg.norm(ref_box.scale)) * 1.15)]
+    if len(pts) == 0:
+        return None, None
+
+    pts_h = np.hstack([pts, np.ones((len(pts), 1), dtype=np.float64)])
+    proj_h = np.einsum("vij,pj->vpi", mvp_mats, pts_h)
+    wc = proj_h[:, :, 3]
+    vw = np.abs(wc) > 1e-5
+    u = (proj_h[:, :, 1] / np.where(vw, wc, 1.0) + 1.0) * 0.5 * w_arr[:, None]
+    v = (proj_h[:, :, 0] / np.where(vw, wc, 1.0) + 1.0) * 0.5 * h_arr[:, None]
+    bw_v = gt_boxes[:, 2] - gt_boxes[:, 0]
+    bh_v = gt_boxes[:, 3] - gt_boxes[:, 1]
+    inside_core = (
+        vw
+        & (u >= gt_boxes[:, 0:1] + 0.08 * bw_v[:, None])
+        & (u <= gt_boxes[:, 2:3] - 0.08 * bw_v[:, None])
+        & (v >= gt_boxes[:, 1:2] + 0.08 * bh_v[:, None])
+        & (v <= gt_boxes[:, 3:4] - 0.08 * bh_v[:, None])
+    )
+    inside_full = (
+        vw
+        & (u >= gt_boxes[:, 0:1] - 0.04 * bw_v[:, None])
+        & (u <= gt_boxes[:, 2:3] + 0.04 * bw_v[:, None])
+        & (v >= gt_boxes[:, 1:2] - 0.04 * bh_v[:, None])
+        & (v <= gt_boxes[:, 3:4] + 0.04 * bh_v[:, None])
+    )
+    fg_pts = pts[np.mean(inside_core, axis=0) >= 0.85]
+    if len(fg_pts) < 12:
+        return None, None
+    if len(fg_pts) > 160:
+        fg_pts = fg_pts[np.linspace(0, len(fg_pts) - 1, 160, dtype=int)]
+    d_ring = np.linalg.norm(pts[:, [0, 2]] - ref_box.translation[[0, 2]].reshape(1, 2), axis=1)
+    table_pts = pts[(np.mean(inside_full, axis=0) <= 0.05) & (d_ring < 0.35)]
+    support_y = _estimate_support_plane_y(ref_box, sampled_frames, table_pts, fg_pts)
+    if support_y is None:
+        c_bot = float(np.min(ref_box.vertices[1:9, 1]))
+        wide_ys = []
+        for f in sampled_frames:
+            for p in getattr(f, "planes", []):
+                if abs(float(p.normal[1])) > 0.88:
+                    cw = (p.transform @ np.array([p.center[0], p.center[1], p.center[2], 1.0]))[:3]
+                    if abs(float(cw[1]) - c_bot) <= 0.10:
+                        wide_ys.append(float(cw[1]))
+        if wide_ys:
+            support_y = float(np.median(wide_ys))
+    fg_y_min = float(np.percentile(fg_pts[:, 1], 1))
+    if support_y is not None and support_y < fg_y_min - 0.025:
+        support_y = None
+    if support_y is not None:
+        fg_clean = fg_pts[fg_pts[:, 1] >= support_y + 0.001]
+        if len(fg_clean) >= 8:
+            fg_pts = fg_clean
+    return fg_pts, support_y
+
+
 def solve_multiview_cuboid_from_pose_corners(
     corners_8_list: List[np.ndarray],
     kpt_confs_list: List[np.ndarray],
@@ -201,12 +301,16 @@ def solve_multiview_cuboid_from_pose_corners(
     widths: List[int],
     heights: List[int],
     min_kpt_conf: float = 0.45,
+    sampled_frames: Optional[List] = None,
+    class_name: Optional[str] = None,
+    ground_normal: Optional[np.ndarray] = None,
 ) -> Tuple[Box, float, float]:
-    """Direct 8-corner pose multi-view cuboid reconstruction.
+    """Direct 8-corner pose multi-view cuboid reconstruction with 24-symmetry alignment & consensus trimming.
 
-    Triangulates all 8 semantic box vertices directly from multi-view ordered 2D keypoints,
-    fits a rigid orthogonal cuboid via Box.fit, and jointly refines (center, rotation, scale)
-    against all N x 8 observed 2D corner coordinates.
+    Aligns symmetric 8-corner predictions across views against the 24 proper cuboid rotations (det(R)=+1)
+    seeded by clean multi-view 2D bboxes, filters outlier views via normalized reprojection consensus,
+    and jointly refines (center, rotation, scale) against aligned corners, tight 2D boxes, and optional
+    ARKit/ARCore metric point cloud + horizontal support plane.
     Returns (fitted_box, mean_reprojection_error_px, mean_2d_bbox_iou).
     """
     n_views = len(corners_8_list)
@@ -219,70 +323,178 @@ def solve_multiview_cuboid_from_pose_corners(
     mvp_mats = np.asarray([p @ v for p, v in zip(proj_mats, view_mats)], dtype=np.float64)
     w_arr = np.asarray(widths, dtype=np.float64)
     h_arr = np.asarray(heights, dtype=np.float64)
+    wh_norm = np.stack([w_arr, h_arr], axis=-1)[:, None, :]
+    norm_box = np.stack([w_arr, h_arr, w_arr, h_arr], axis=-1)
 
-    # 1. Triangulate each of the 8 vertices independently from rays where confidence >= min_kpt_conf
-    verts_3d = np.zeros((8, 3), dtype=np.float64)
-    tri_valid = np.zeros(8, dtype=bool)
-    for k in range(8):
-        origins_k, dirs_k = [], []
-        for i in range(n_views):
-            if confs_arr[i, k] >= min_kpt_conf:
-                o, d = _ray_from_pixel(
-                    float(kpts_arr[i, k, 0]), float(kpts_arr[i, k, 1]),
-                    proj_mats[i], view_mats[i], int(widths[i]), int(heights[i]),
-                )
-                origins_k.append(o)
-                dirs_k.append(d)
-        if len(origins_k) < 2:
-            origins_k, dirs_k = [], []
-            for i in range(n_views):
-                o, d = _ray_from_pixel(
-                    float(kpts_arr[i, k, 0]), float(kpts_arr[i, k, 1]),
-                    proj_mats[i], view_mats[i], int(widths[i]), int(heights[i]),
-                )
-                origins_k.append(o)
-                dirs_k.append(d)
-        if len(origins_k) >= 2:
-            verts_3d[k] = triangulate_rays_midpoint(origins_k, dirs_k)
-            tri_valid[k] = True
+    # Fit reference 2D-bbox cuboid (including fast PC visual hull) and align 8-corner symmetry per view
+    box_ref: Optional[Box] = None
+    if n_views >= 4:
+        try:
+            box_ref, _ = solve_multiview_cuboid_from_bboxes(
+                bboxes_xyxy, proj_mats, view_mats, widths, heights,
+                ground_normal=ground_normal, sampled_frames=sampled_frames, fast_ref=True,
+            )
+            proj_ref = _project_corners_batch(box_ref.vertices[1:], mvp_mats, w_arr, h_arr)
+            # Filter obvious bbox outlier views first before permutation matching
+            ious_ref = _compute_box_2d_ious(box_ref, mvp_mats, w_arr, h_arr, gt_boxes)
+            med_iou_r = float(np.median(ious_ref))
+            iou_thr_r = max(0.62, med_iou_r - 0.14)
+            keep_r = [i for i, iv in enumerate(ious_ref) if iv >= iou_thr_r]
+            if len(keep_r) >= 4:
+                kpts_arr = kpts_arr[keep_r]
+                confs_arr = confs_arr[keep_r]
+                gt_boxes = gt_boxes[keep_r]
+                mvp_mats = mvp_mats[keep_r]
+                w_arr = w_arr[keep_r]
+                h_arr = h_arr[keep_r]
+                wh_norm = wh_norm[keep_r]
+                norm_box = norm_box[keep_r]
+                proj_mats = [proj_mats[i] for i in keep_r]
+                view_mats = [view_mats[i] for i in keep_r]
+                proj_ref = proj_ref[keep_r]
+                n_views = len(keep_r)
 
-    if int(np.sum(tri_valid)) < 6:
-        raise ValueError("Insufficient triangulated pose vertices for rigid cuboid fit.")
+            aligned_kpts = kpts_arr.copy()
+            aligned_confs = confs_arr.copy()
+            perm_norm_errs = np.zeros(n_views, dtype=np.float64)
+            for iv in range(n_views):
+                diag = max(1.0, float(np.hypot(gt_boxes[iv, 2] - gt_boxes[iv, 0], gt_boxes[iv, 3] - gt_boxes[iv, 1])))
+                best_perm = _CUBOID_24_PERMS[0]
+                best_e = float("inf")
+                for perm in _CUBOID_24_PERMS:
+                    ev = float(np.mean(np.linalg.norm(kpts_arr[iv, perm] - proj_ref[iv], axis=1)))
+                    if ev < best_e:
+                        best_e = ev
+                        best_perm = perm
+                aligned_kpts[iv] = kpts_arr[iv, best_perm]
+                aligned_confs[iv] = confs_arr[iv, best_perm]
+                perm_norm_errs[iv] = best_e / diag
 
-    pts_9 = np.vstack([np.mean(verts_3d[tri_valid], axis=0), verts_3d])
-    rot0, trans0, scale0 = Box.fit(pts_9)
-    scale0 = np.clip(scale0, 0.015, 1.10)
-    euler0 = Rotation.from_matrix(rot0).as_euler("xyz")
-    x0 = np.concatenate([trans0, euler0, scale0])
-    lb = np.concatenate([trans0 - 0.35, [-np.pi, -np.pi, -np.pi], [0.012, 0.012, 0.012]])
-    ub = np.concatenate([trans0 + 0.35, [np.pi, np.pi, np.pi], [1.20, 1.20, 1.20]])
-    x0 = np.clip(x0, lb + 1e-4, ub - 1e-4)
+            kpts_arr = aligned_kpts
+            confs_arr = aligned_confs
+            med_pe = float(np.median(perm_norm_errs))
+            in_pe = [i for i, pe in enumerate(perm_norm_errs) if pe <= max(0.075, 1.45 * med_pe)]
+            if 4 <= len(in_pe) < n_views:
+                kpts_arr = kpts_arr[in_pe]
+                confs_arr = confs_arr[in_pe]
+                gt_boxes = gt_boxes[in_pe]
+                mvp_mats = mvp_mats[in_pe]
+                w_arr = w_arr[in_pe]
+                h_arr = h_arr[in_pe]
+                wh_norm = wh_norm[in_pe]
+                norm_box = norm_box[in_pe]
+                proj_mats = [proj_mats[i] for i in in_pe]
+                view_mats = [view_mats[i] for i in in_pe]
+                n_views = len(in_pe)
+        except Exception:
+            box_ref = None
 
-    weights_nk = np.where(confs_arr >= min_kpt_conf, np.sqrt(np.clip(confs_arr, 0.0, 1.0)), 0.0)
-    wh_norm = np.stack([w_arr, h_arr], axis=-1)[:, None, :]  # (N, 1, 2)
+    def _fit_pose_views(
+        idxs: List[int],
+        fg_pts: Optional[np.ndarray] = None,
+        support_y: Optional[float] = None,
+    ) -> Tuple[Box, np.ndarray, float]:
+        ka, ca, gb = kpts_arr[idxs], confs_arr[idxs], gt_boxes[idxs]
+        mv, wa, ha = mvp_mats[idxs], w_arr[idxs], h_arr[idxs]
+        wn, nb = wh_norm[idxs], norm_box[idxs]
 
-    def residuals_pose_corners(params: np.ndarray) -> np.ndarray:
-        c = params[:3]
-        R = Rotation.from_euler("xyz", params[3:6]).as_matrix()
-        s = np.maximum(params[6:9], 0.012)
-        cw = (_UNIT_CORNERS_8 * s.reshape(1, 3)) @ R.T + c.reshape(1, 3)
-        proj = _project_corners_batch(cw, mvp_mats, w_arr, h_arr)  # (N, 8, 2)
-        diff = ((proj - kpts_arr) / wh_norm) * weights_nk[:, :, None]
-        return diff.ravel()
+        verts_3d = np.zeros((8, 3), dtype=np.float64)
+        tri_valid = np.zeros(8, dtype=bool)
+        for k in range(8):
+            ok_i = [i for i in range(len(idxs)) if ca[i, k] >= min_kpt_conf]
+            if len(ok_i) < 2:
+                ok_i = list(range(len(idxs)))
+            if len(ok_i) >= 2:
+                rays = [
+                    _ray_from_pixel(
+                        float(ka[i, k, 0]), float(ka[i, k, 1]),
+                        proj_mats[idxs[i]], view_mats[idxs[i]], int(wa[i]), int(ha[i]),
+                    )
+                    for i in ok_i
+                ]
+                verts_3d[k] = triangulate_rays_midpoint([r[0] for r in rays], [r[1] for r in rays])
+                tri_valid[k] = True
 
-    sol = least_squares(
-        residuals_pose_corners, x0, bounds=(lb, ub), loss="soft_l1", f_scale=0.015, max_nfev=60
+        if int(np.sum(tri_valid)) < 6:
+            raise ValueError("Insufficient triangulated pose vertices for rigid cuboid fit.")
+
+        pts_9 = np.vstack([np.mean(verts_3d[tri_valid], axis=0), verts_3d])
+        rot_p, trans_p, scale_p = Box.fit(pts_9)
+        scale_p = np.clip(scale_p, 0.012, 1.10)
+
+        cls_key = str(class_name or "").lower()
+        min_s_est = float(min(np.min(scale_p), float(np.min(box_ref.scale)) if box_ref is not None else float(np.min(scale_p))))
+        if cls_key == "cereal_box" or (cls_key != "book" and box_ref is not None and min_s_est >= 0.045):
+            kpt_w, bbox_w = 0.30, 1.40
+            seed_box = box_ref if box_ref is not None else Box.from_transformation(rot_p, trans_p, scale_p)
+        else:
+            kpt_w, bbox_w = 0.95, 0.72
+            seed_box = Box.from_transformation(rot_p, trans_p, scale_p)
+
+        euler0 = Rotation.from_matrix(seed_box.rotation).as_euler("xyz")
+        x0 = np.concatenate([seed_box.translation, euler0, seed_box.scale])
+        lb = np.concatenate([seed_box.translation - 0.35, [-np.pi, -np.pi, -np.pi], [0.012, 0.012, 0.012]])
+        ub = np.concatenate([seed_box.translation + 0.35, [np.pi, np.pi, np.pi], [1.20, 1.20, 1.20]])
+        x0 = np.clip(x0, lb + 1e-4, ub - 1e-4)
+        weights_nk = np.where(ca >= min_kpt_conf, np.sqrt(np.clip(ca, 0.0, 1.0)), 0.0) * kpt_w
+
+        def residuals_pose(params: np.ndarray) -> np.ndarray:
+            c = params[:3]
+            R = Rotation.from_euler("xyz", params[3:6]).as_matrix()
+            s = np.maximum(params[6:9], 0.012)
+            cw = (_UNIT_CORNERS_8 * s.reshape(1, 3)) @ R.T + c.reshape(1, 3)
+            proj = _project_corners_batch(cw, mv, wa, ha)
+            diff_k = ((proj - ka) / wn) * weights_nk[:, :, None]
+            pred_b = np.stack([
+                np.min(proj[:, :, 0], axis=1), np.min(proj[:, :, 1], axis=1),
+                np.max(proj[:, :, 0], axis=1), np.max(proj[:, :, 1], axis=1),
+            ], axis=-1)
+            diff_b = ((pred_b - gb) / nb) * bbox_w
+            parts = [diff_k.ravel(), diff_b.ravel()]
+            if fg_pts is not None:
+                q_loc = (R.T @ (fg_pts - c.reshape(1, 3)).T).T
+                abs_q = np.abs(q_loc)
+                half_s = 0.5 * s.reshape(1, 3)
+                out_norm = np.linalg.norm(np.maximum(0.0, abs_q - half_s), axis=1)
+                in_slack = np.min(np.maximum(0.0, half_s - abs_q), axis=1)
+                slack_w = 0.14 if support_y is not None else 0.28
+                surf_d = np.where(out_norm <= 1e-5, in_slack * slack_w, out_norm * 1.35)
+                parts.append(surf_d * 0.55)
+            if support_y is not None:
+                box_bot_y = float(np.min(cw[:, 1]))
+                sink = max(0.0, support_y - box_bot_y)
+                hover = max(0.0, box_bot_y - (support_y + 0.008))
+                parts.append(np.array([sink * 2.5 + hover * 1.2]))
+            return np.concatenate(parts)
+
+        sol = least_squares(residuals_pose, x0, bounds=(lb, ub), loss="soft_l1", f_scale=0.015, max_nfev=45)
+        p = sol.x
+        fitted_cur = Box.from_transformation(Rotation.from_euler("xyz", p[3:6]).as_matrix(), p[:3], np.maximum(p[6:9], 0.012))
+        proj_f = _project_corners_batch(fitted_cur.vertices[1:], mv, wa, ha)
+        per_view_err = np.mean(np.linalg.norm(proj_f - ka, axis=-1), axis=1)
+        ious_cur = _compute_box_2d_ious(fitted_cur, mv, wa, ha, gb)
+        return fitted_cur, per_view_err, float(np.mean(ious_cur))
+
+    active = list(range(n_views))
+    ref_for_hull = box_ref
+    if ref_for_hull is None:
+        fitted, pv_err, _ = _fit_pose_views(active)
+        ref_for_hull = fitted
+    fg_pts, support_y = _extract_visual_hull_and_support(
+        ref_for_hull, sampled_frames, mvp_mats[active], w_arr[active], h_arr[active], gt_boxes[active]
     )
-    p = sol.x
-    R_opt = Rotation.from_euler("xyz", p[3:6]).as_matrix()
-    fitted = Box.from_transformation(R_opt, p[:3], np.maximum(p[6:9], 0.012))
+    fitted, pv_err, _ = _fit_pose_views(active, fg_pts=fg_pts, support_y=support_y)
+    max_dim = float(np.max(np.maximum(w_arr, h_arr)))
+    if len(active) > 4:
+        med_e = float(np.median(pv_err))
+        thr = max(0.032 * max_dim, 1.7 * med_e)
+        kept_rel = [i for i, e in enumerate(pv_err) if e <= thr]
+        if 4 <= len(kept_rel) < len(active):
+            active = [active[i] for i in kept_rel]
+            fitted, pv_err, _ = _fit_pose_views(active, fg_pts=fg_pts, support_y=support_y)
 
-    proj_final = _project_corners_batch(fitted.vertices[1:], mvp_mats, w_arr, h_arr)
-    errs_px = np.linalg.norm(proj_final - kpts_arr, axis=-1)
-    mask_conf = confs_arr >= min_kpt_conf
-    mean_err_px = float(np.mean(errs_px[mask_conf])) if np.any(mask_conf) else float(np.mean(errs_px))
-    ious_2d = _compute_box_2d_ious(fitted, mvp_mats, w_arr, h_arr, gt_boxes)
-    return fitted, mean_err_px, float(np.mean(ious_2d))
+    all_ious = _compute_box_2d_ious(fitted, mvp_mats, w_arr, h_arr, gt_boxes)
+    return fitted, float(np.mean(pv_err)), float(np.mean(all_ious))
 
 
 def solve_multiview_cuboid_from_bboxes(
@@ -293,6 +505,7 @@ def solve_multiview_cuboid_from_bboxes(
     heights: List[int],
     ground_normal: Optional[np.ndarray] = None,
     sampled_frames: Optional[List] = None,
+    fast_ref: bool = False,
 ) -> Tuple[Box, float]:
     """Fits a rigid 3D cuboid to multi-view 2D bounding boxes (+ optional ARKit point-cloud visual hull)."""
     n_views = len(bboxes_xyxy)
@@ -391,8 +604,10 @@ def solve_multiview_cuboid_from_bboxes(
         1.20, 1.20, 1.20,
     ])
 
-    # 4 yaw seeds across [0, 135] (90/180-deg cuboid symmetry holds under free sx, sz) for fast CPU solve
-    for yaw_deg in (0.0, 45.0, 90.0, 135.0):
+    # 4 yaw seeds across [0, 135] (or 2 fast seeds for pose-permutation reference)
+    yaw_seeds = (0.0, 45.0) if fast_ref else (0.0, 45.0, 90.0, 135.0)
+    seed_nfev = 22 if fast_ref else 30
+    for yaw_deg in yaw_seeds:
         x0 = np.array([
             center_init[0], center_init[1], center_init[2],
             np.deg2rad(yaw_deg),
@@ -401,7 +616,7 @@ def solve_multiview_cuboid_from_bboxes(
         x0 = np.clip(x0, lb + 1e-4, ub - 1e-4)
 
         sol = least_squares(
-            residuals_7dof, x0, bounds=(lb, ub), loss="soft_l1", f_scale=0.02, max_nfev=30
+            residuals_7dof, x0, bounds=(lb, ub), loss="soft_l1", f_scale=0.02, max_nfev=seed_nfev
         )
         if sol.cost < best_cost:
             best_cost = sol.cost
@@ -412,10 +627,13 @@ def solve_multiview_cuboid_from_bboxes(
     R_opt = base_R @ np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]], dtype=np.float64)
     fitted_box = Box.from_transformation(R_opt, p[:3], np.maximum(p[4:7], 0.012))
 
-    # Compute per-view 2D IoU and re-solve without outlier views if >=4 strong inliers exist
+    # Compute per-view 2D IoU and re-solve without outlier views if >=5 strong inliers exist
     ious = _compute_box_2d_ious(fitted_box, mvp_mats, w_arr, h_arr, gt_boxes)
-    inlier_mask = np.array([v >= 0.45 for v in ious], dtype=bool)
-    if 4 <= int(np.sum(inlier_mask)) < n_views:
+    med_iou = float(np.median(ious))
+    iou_thr = max(0.66, med_iou - 0.11) if n_views >= 6 else 0.45
+    inlier_mask = np.array([v >= iou_thr for v in ious], dtype=bool)
+    min_req = 5 if n_views >= 6 else 4
+    if min_req <= int(np.sum(inlier_mask)) < n_views:
         mvp_in = mvp_mats[inlier_mask]
         w_in = w_arr[inlier_mask]
         h_in = h_arr[inlier_mask]
@@ -449,94 +667,52 @@ def solve_multiview_cuboid_from_bboxes(
         mvp_mats, w_arr, h_arr, gt_boxes, norm_wh = mvp_in, w_in, h_in, gt_in, norm_in
 
     # Optional 9-DOF refinement fusing visual-hull-filtered ARKit 3D point cloud & support surface
-    if sampled_frames:
-        pc_chunks = [
-            f.point_cloud for f in sampled_frames
-            if getattr(f, "point_cloud", None) is not None and len(f.point_cloud) > 0
-        ]
-        if pc_chunks:
-            pts = np.vstack(pc_chunks)
-            # Deduplicate dense frame-to-frame ARKit point clouds for faster CPU projection (Phase 8)
-            if len(pts) > 1600:
-                pts = pts[np.linspace(0, len(pts) - 1, 1600, dtype=int)]
-            d_c = np.linalg.norm(pts - fitted_box.translation.reshape(1, 3), axis=1)
-            pts = pts[d_c < max(0.35, float(np.linalg.norm(fitted_box.scale)) * 1.15)]
-            if len(pts) > 0:
-                pts_h = np.hstack([pts, np.ones((len(pts), 1), dtype=np.float64)])
-                proj_h = np.einsum("vij,pj->vpi", mvp_mats, pts_h)
-                wc = proj_h[:, :, 3]
-                vw = np.abs(wc) > 1e-5
-                u = (proj_h[:, :, 1] / np.where(vw, wc, 1.0) + 1.0) * 0.5 * w_arr[:, None]
-                v = (proj_h[:, :, 0] / np.where(vw, wc, 1.0) + 1.0) * 0.5 * h_arr[:, None]
-                bw_v = gt_boxes[:, 2] - gt_boxes[:, 0]
-                bh_v = gt_boxes[:, 3] - gt_boxes[:, 1]
-                inside_core = (
-                    vw
-                    & (u >= gt_boxes[:, 0:1] + 0.08 * bw_v[:, None])
-                    & (u <= gt_boxes[:, 2:3] - 0.08 * bw_v[:, None])
-                    & (v >= gt_boxes[:, 1:2] + 0.08 * bh_v[:, None])
-                    & (v <= gt_boxes[:, 3:4] - 0.08 * bh_v[:, None])
-                )
-                inside_full = (
-                    vw
-                    & (u >= gt_boxes[:, 0:1] - 0.04 * bw_v[:, None])
-                    & (u <= gt_boxes[:, 2:3] + 0.04 * bw_v[:, None])
-                    & (v >= gt_boxes[:, 1:2] - 0.04 * bh_v[:, None])
-                    & (v <= gt_boxes[:, 3:4] + 0.04 * bh_v[:, None])
-                )
-                fg_pts = pts[np.mean(inside_core, axis=0) >= 0.85]
-                d_ring = np.linalg.norm(pts[:, [0, 2]] - fitted_box.translation[[0, 2]].reshape(1, 2), axis=1)
-                table_pts = pts[(np.mean(inside_full, axis=0) <= 0.05) & (d_ring < 0.35)]
+    fg_pts, support_y = _extract_visual_hull_and_support(
+        fitted_box, sampled_frames, mvp_mats, w_arr, h_arr, gt_boxes
+    )
+    if fg_pts is not None:
+        rot_init = Rotation.from_matrix(fitted_box.rotation).as_euler("xyz")
+        x0_9 = np.concatenate([fitted_box.translation, rot_init, fitted_box.scale])
+        lb_9 = np.concatenate([fitted_box.translation - 0.12, [-np.pi, -np.pi, -np.pi], [0.012, 0.012, 0.012]])
+        ub_9 = np.concatenate([fitted_box.translation + 0.12, [np.pi, np.pi, np.pi], [0.9, 0.9, 0.9]])
+        x0_9 = np.clip(x0_9, lb_9 + 1e-4, ub_9 - 1e-4)
 
-                if len(fg_pts) >= 12:
-                    if len(fg_pts) > 160:
-                        fg_pts = fg_pts[np.linspace(0, len(fg_pts) - 1, 160, dtype=int)]
-                    support_y = _estimate_support_plane_y(fitted_box, sampled_frames, table_pts, fg_pts)
-                    # Guard against lower table-anchor planes dragging parcel height > 1.5cm below foreground points
-                    fg_y_min = float(np.percentile(fg_pts[:, 1], 1))
-                    if support_y is not None and support_y < fg_y_min - 0.015:
-                        support_y = None
-                    rot_init = Rotation.from_matrix(fitted_box.rotation).as_euler("xyz")
-                    x0_9 = np.concatenate([fitted_box.translation, rot_init, fitted_box.scale])
-                    lb_9 = np.concatenate([fitted_box.translation - 0.12, [-np.pi, -np.pi, -np.pi], [0.012, 0.012, 0.012]])
-                    ub_9 = np.concatenate([fitted_box.translation + 0.12, [np.pi, np.pi, np.pi], [0.9, 0.9, 0.9]])
-                    x0_9 = np.clip(x0_9, lb_9 + 1e-4, ub_9 - 1e-4)
+        def residuals_9dof(params: np.ndarray) -> np.ndarray:
+            c_9 = params[:3]
+            R_9 = Rotation.from_euler("xyz", params[3:6]).as_matrix()
+            s_9 = np.maximum(params[6:9], 0.012)
+            cw_9 = (_UNIT_CORNERS_8 * s_9.reshape(1, 3)) @ R_9.T + c_9.reshape(1, 3)
+            proj_9 = _project_corners_batch(cw_9, mvp_mats, w_arr, h_arr)
+            pred_b9 = np.stack([
+                np.min(proj_9[:, :, 0], axis=1),
+                np.min(proj_9[:, :, 1], axis=1),
+                np.max(proj_9[:, :, 0], axis=1),
+                np.max(proj_9[:, :, 1], axis=1),
+            ], axis=-1)
+            res_2d_9 = ((pred_b9 - gt_boxes) / norm_wh).ravel()
 
-                    def residuals_9dof(params: np.ndarray) -> np.ndarray:
-                        c_9 = params[:3]
-                        R_9 = Rotation.from_euler("xyz", params[3:6]).as_matrix()
-                        s_9 = np.maximum(params[6:9], 0.012)
-                        cw_9 = (_UNIT_CORNERS_8 * s_9.reshape(1, 3)) @ R_9.T + c_9.reshape(1, 3)
-                        proj_9 = _project_corners_batch(cw_9, mvp_mats, w_arr, h_arr)
-                        pred_b9 = np.stack([
-                            np.min(proj_9[:, :, 0], axis=1),
-                            np.min(proj_9[:, :, 1], axis=1),
-                            np.max(proj_9[:, :, 0], axis=1),
-                            np.max(proj_9[:, :, 1], axis=1),
-                        ], axis=-1)
-                        res_2d_9 = ((pred_b9 - gt_boxes) / norm_wh).ravel()
+            q_loc = (R_9.T @ (fg_pts - c_9.reshape(1, 3)).T).T
+            abs_q = np.abs(q_loc)
+            half_s = 0.5 * s_9.reshape(1, 3)
+            out_norm = np.linalg.norm(np.maximum(0.0, abs_q - half_s), axis=1)
+            in_slack = np.min(np.maximum(0.0, half_s - abs_q), axis=1)
+            slack_w9 = 0.14 if support_y is not None else 0.28
+            surf_d = np.where(out_norm <= 1e-5, in_slack * slack_w9, out_norm * 1.35)
+            parts = [res_2d_9, surf_d * 0.55]
+            if support_y is not None:
+                box_bot_y = float(np.min(cw_9[:, 1]))
+                sink = max(0.0, support_y - box_bot_y)
+                hover = max(0.0, box_bot_y - (support_y + 0.008))
+                parts.append(np.array([sink * 2.5 + hover * 1.2]))
+            return np.concatenate(parts)
 
-                        q_loc = (R_9.T @ (fg_pts - c_9.reshape(1, 3)).T).T
-                        abs_q = np.abs(q_loc)
-                        half_s = 0.5 * s_9.reshape(1, 3)
-                        out_norm = np.linalg.norm(np.maximum(0.0, abs_q - half_s), axis=1)
-                        in_slack = np.min(np.maximum(0.0, half_s - abs_q), axis=1)
-                        surf_d = np.where(out_norm <= 1e-5, in_slack * 0.28, out_norm * 1.35)
-                        parts = [res_2d_9, surf_d * 0.55]
-                        if support_y is not None:
-                            box_bot_y = float(np.min(cw_9[:, 1]))
-                            sink = max(0.0, support_y - box_bot_y)
-                            hover = max(0.0, box_bot_y - (support_y + 0.008))
-                            parts.append(np.array([sink * 2.5 + hover * 1.2]))
-                        return np.concatenate(parts)
-
-                    sol_9 = least_squares(
-                        residuals_9dof, x0_9, bounds=(lb_9, ub_9), loss="soft_l1", f_scale=0.015, max_nfev=32
-                    )
-                    p9 = sol_9.x
-                    R_9 = Rotation.from_euler("xyz", p9[3:6]).as_matrix()
-                    fitted_box = Box.from_transformation(R_9, p9[:3], np.maximum(p9[6:9], 0.012))
-                    ious = _compute_box_2d_ious(fitted_box, mvp_mats, w_arr, h_arr, gt_boxes)
+        sol_9 = least_squares(
+            residuals_9dof, x0_9, bounds=(lb_9, ub_9), loss="soft_l1", f_scale=0.015, max_nfev=32
+        )
+        p9 = sol_9.x
+        R_9 = Rotation.from_euler("xyz", p9[3:6]).as_matrix()
+        fitted_box = Box.from_transformation(R_9, p9[:3], np.maximum(p9[6:9], 0.012))
+        ious = _compute_box_2d_ious(fitted_box, mvp_mats, w_arr, h_arr, gt_boxes)
 
     # Guarded anomaly recovery: triggers ONLY when fit collapses into a ray-nullspace pillar (>0.48m or >12:1 aspect or poor 2D fit)
     aspect_ratio = float(np.max(fitted_box.scale)) / max(1e-4, float(np.min(fitted_box.scale)))

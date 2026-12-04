@@ -161,43 +161,61 @@ class BoxDimensioner:
         # Compare with ground-truth for evaluation (ground truth NEVER used at inference)
         gt_dims_dict = None
         iou_val = None
-        if sequence.ground_truth is not None and res.measured_box_3d is not None:
+        if sequence.ground_truth is not None:
             gt_l, gt_w, gt_h = sequence.ground_truth.dimensions_cm
             if min(gt_l, gt_w, gt_h) <= 0.0:
                 output["gt_invalid"] = True
             else:
                 gt_vw = sequence.ground_truth.volumetric_weight_kg
                 gt_dims_dict = {"length": round(gt_l, 2), "width": round(gt_w, 2), "height": round(gt_h, 2)}
+                if res.measured_box_3d is not None:
+                    meas_l = res.dimensions_cm["length"]
+                    meas_w = res.dimensions_cm["width"]
+                    meas_h = res.dimensions_cm["height"]
 
-                meas_l = res.dimensions_cm["length"]
-                meas_w = res.dimensions_cm["width"]
-                meas_h = res.dimensions_cm["height"]
+                    err_l = abs(meas_l - gt_l)
+                    err_w = abs(meas_w - gt_w)
+                    err_h = abs(meas_h - gt_h)
+                    mae = (err_l + err_w + err_h) / 3.0
 
-                err_l = abs(meas_l - gt_l)
-                err_w = abs(meas_w - gt_w)
-                err_h = abs(meas_h - gt_h)
-                mae = (err_l + err_w + err_h) / 3.0
+                    vw_err_pct = ((res.volumetric_weight_kg - gt_vw) / max(1e-6, gt_vw)) * 100.0
 
-                vw_err_pct = ((res.volumetric_weight_kg - gt_vw) / max(1e-6, gt_vw)) * 100.0
+                    # 3D IoU calculation
+                    iou_calc = IoU(res.measured_box_3d, sequence.ground_truth.box_3d)
+                    iou_val = round(iou_calc.iou(), 4)
 
-                # 3D IoU calculation
-                iou_calc = IoU(res.measured_box_3d, sequence.ground_truth.box_3d)
-                iou_val = round(iou_calc.iou(), 4)
-
-                output["evaluation"] = {
-                    "ground_truth_dimensions_cm": gt_dims_dict,
-                    "ground_truth_volumetric_weight_kg": round(gt_vw, 4),
-                    "dimension_errors_cm": {
-                        "error_length": round(err_l, 2),
-                        "error_width": round(err_w, 2),
-                        "error_height": round(err_h, 2),
-                        "mae_cm": round(mae, 2),
-                    },
-                    "volumetric_weight_error_pct": round(vw_err_pct, 2),
-                    "volumetric_weight_within_15_pct": abs(vw_err_pct) <= 15.0,
-                    "iou_3d": iou_val,
-                    "iou_3d_ge_0_50": (iou_val >= 0.50),
-                }
+                    output["evaluation"] = {
+                        "measured_valid": True,
+                        "ground_truth_dimensions_cm": gt_dims_dict,
+                        "ground_truth_volumetric_weight_kg": round(gt_vw, 4),
+                        "dimension_errors_cm": {
+                            "error_length": round(err_l, 2),
+                            "error_width": round(err_w, 2),
+                            "error_height": round(err_h, 2),
+                            "mae_cm": round(mae, 2),
+                        },
+                        "volumetric_weight_error_pct": round(vw_err_pct, 2),
+                        "volumetric_weight_within_15_pct": abs(vw_err_pct) <= 15.0,
+                        "iou_3d": iou_val,
+                        "iou_3d_ge_0_50": (iou_val >= 0.50),
+                    }
+                else:
+                    # Include rejected valid-GT runs so benchmark coverage never hides rejections
+                    output["evaluation"] = {
+                        "measured_valid": False,
+                        "ground_truth_dimensions_cm": gt_dims_dict,
+                        "ground_truth_volumetric_weight_kg": round(gt_vw, 4),
+                        "dimension_errors_cm": {
+                            "error_length": None,
+                            "error_width": None,
+                            "error_height": None,
+                            "mae_cm": None,
+                        },
+                        "volumetric_weight_error_pct": None,
+                        "volumetric_weight_within_15_pct": False,
+                        "iou_3d": 0.0,
+                        "iou_3d_ge_0_50": False,
+                    }
 
         # Render output image if image provided or path requested
         target_frame_idx = res.reprojected_frame_index

@@ -41,11 +41,12 @@ def write_multiclass_data_yaml(dataset_dir: str) -> str:
 def train_multiclass_pose(
     data_yaml: str,
     model_name: str = "yolov8n-pose.pt",
-    epochs: int = 50,
+    epochs: int = 75,
     imgsz: int = 640,
     batch: int = 16,
     project: str = "runs/pose",
     name: str = "box_corner_multiclass",
+    pose_gain: float = 18.0,
 ) -> Optional[str]:
     from ultralytics import YOLO
 
@@ -59,6 +60,14 @@ def train_multiclass_pose(
         workers=(0 if os.name == "nt" else 2),
         fliplr=0.0,
         flipud=0.0,
+        mosaic=0.0,
+        mixup=0.0,
+        erasing=0.0,
+        scale=0.25,
+        translate=0.05,
+        pose=pose_gain,
+        cos_lr=True,
+        patience=25,
         project=abs_project,
         name=name,
         exist_ok=True,

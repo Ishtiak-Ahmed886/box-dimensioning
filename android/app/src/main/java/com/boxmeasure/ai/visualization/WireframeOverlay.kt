@@ -14,7 +14,10 @@ fun WireframeOverlay(
     detection: DetectionResult?,
     imageWidth: Int,
     imageHeight: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    overrideEdgeColor: Color? = null,
+    strokeWidthPx: Float = 4.5f,
+    drawCornerDots: Boolean = true
 ) {
     Canvas(modifier = modifier) {
         if (detection == null || imageWidth <= 0 || imageHeight <= 0) return@Canvas
@@ -23,7 +26,8 @@ fun WireframeOverlay(
         val pts = detection.corners
 
         if (pts.size == 8) {
-            val edgeColor = if (detection.category.isSupported()) Color(0xFF22C55E) else Color(0xFFEF4444)
+            val edgeColor = overrideEdgeColor
+                ?: if (detection.category.isSupported()) Color(0xFF4F46E5) else Color(0xFFEF4444)
             for ((a, b) in CuboidGeometry.EDGES_12) {
                 val p1 = pts[a]
                 val p2 = pts[b]
@@ -31,22 +35,24 @@ fun WireframeOverlay(
                     color = edgeColor,
                     start = Offset(p1.x * sx, p1.y * sy),
                     end = Offset(p2.x * sx, p2.y * sy),
-                    strokeWidth = 4f
+                    strokeWidth = strokeWidthPx
                 )
             }
-            for (c in pts) {
-                val dotColor = if (c.isOccluded) Color(0xFFF59E0B) else Color(0xFF38BDF8)
-                drawCircle(
-                    color = dotColor,
-                    radius = 9f,
-                    center = Offset(c.x * sx, c.y * sy)
-                )
-                drawCircle(
-                    color = Color.White,
-                    radius = 9f,
-                    center = Offset(c.x * sx, c.y * sy),
-                    style = Stroke(width = 2f)
-                )
+            if (drawCornerDots) {
+                for (c in pts) {
+                    val center = Offset(c.x * sx, c.y * sy)
+                    drawCircle(
+                        color = Color.White,
+                        radius = 7f,
+                        center = center
+                    )
+                    drawCircle(
+                        color = if (c.isOccluded) Color(0xFFF59E0B) else edgeColor,
+                        radius = 7f,
+                        center = center,
+                        style = Stroke(width = 2.5f)
+                    )
+                }
             }
         }
     }

@@ -25,15 +25,23 @@ yolov8n-pose.pt
 scratch/
 camera_live_evidence/
 *.mp4
+!android/app/src/main/assets/test_videos/*.mp4
 *.MOV
 *.mov
 data/dataset_box_pose_mc/
+data/dataset_box_pose_mc_v2/
 data/benchmark_*/
 outputs/
+models_tmp_check/
+.agent/
 android/.gradle/
 android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties
+android/keystore.properties
+*.jks
+*.keystore
+!android/app/src/androidTest/assets/fixtures/*.jpg
 *.iml
 

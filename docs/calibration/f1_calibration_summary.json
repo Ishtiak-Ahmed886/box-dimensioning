@@ -1,0 +1,75 @@
+{
+  "calibration": {
+    "rms_reprojection_error_px": 0.4086946120711064,
+    "meets_acceptance_criterion_A1": true,
+    "image_size": [
+      640,
+      480
+    ],
+    "camera_matrix": [
+      [
+        536.073453139209,
+        0.0,
+        342.37046825806175
+      ],
+      [
+        0.0,
+        536.0163627453386,
+        235.53687065111555
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "distortion_coefficients": [
+      [
+        -0.26509039460477357,
+        -0.04674220120699618,
+        0.0018330155223653883,
+        -0.0003146916110019596,
+        0.2523122104241981
+      ]
+    ],
+    "valid_images_count": 13,
+    "per_image_errors": {
+      "left01.jpg": 0.19337170979393745,
+      "left02.jpg": 1.2198004975431809,
+      "left03.jpg": 0.17535282211806894,
+      "left04.jpg": 0.1939787907385668,
+      "left05.jpg": 0.1593841864051443,
+      "left06.jpg": 0.18258044421886435,
+      "left07.jpg": 0.23754512869674088,
+      "left08.jpg": 0.2434279785312538,
+      "left09.jpg": 0.3006119367516034,
+      "left11.jpg": 0.16791170157735172,
+      "left12.jpg": 0.20170027932833032,
+      "left13.jpg": 0.46199412689423286,
+      "left14.jpg": 0.17497772239457754
+    }
+  },
+  "visuals": [
+    "docs\\calibration\\chessboard_corners_left01.png",
+    "docs\\calibration\\chessboard_undistorted_left01.png",
+    "docs\\calibration\\chessboard_before_after_comparison.png"
+  ],
+  "objectron_checks": [
+    {
+      "sequence_id": "book/batch-47/18",
+      "frame_index": 30,
+      "mean_reprojection_error_px": 0.9336383012908236,
+      "max_reprojection_error_px": 1.1409194179801778,
+      "sanity_check_passed": true,
+      "visualization_path": "docs\\calibration\\objectron_reprojection_book.png"
+    },
+    {
+      "sequence_id": "cereal_box/batch-21/16",
+      "frame_index": 30,
+      "mean_reprojection_error_px": 2.703812360618782,
+      "max_reprojection_error_px": 4.207646939080784,
+      "sanity_check_passed": true,
+      "visualization_path": "docs\\calibration\\objectron_reprojection_cereal.png"
+    }
+  ]
+}

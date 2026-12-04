@@ -3,66 +3,67 @@
   "status": "ACCEPTED",
   "method": "METHOD_A_MULTIVIEW",
   "dimensions_cm": {
-    "length": 29.4,
-    "width": 21.99,
-    "height": 9.18
+    "length": 29.32,
+    "width": 23.29,
+    "height": 5.69
   },
-  "volumetric_weight_kg": 1.1867,
+  "volumetric_weight_kg": 0.7768,
   "quality_flags": {
     "is_truncated": false,
-    "blur_score": 78.06,
+    "blur_score": 39.46,
     "is_blurry": false,
-    "baseline_meters": 0.182394876887337,
-    "fit_residual": 0.0288,
+    "baseline_meters": 0.14902708705044543,
+    "fit_residual": 0.0113,
     "reason_code": "ACCEPT"
   },
   "selected_frames": [
-    43,
-    65
+    114,
+    133
   ],
-  "latency_seconds": 3.5241,
-  "solver_path": "2d_bbox_multiview",
-  "reprojected_frame_index": 43,
+  "latency_seconds": 1.8421,
+  "solver_path": "direct_8_corner_pose_multiview",
+  "reprojected_frame_index": 114,
   "reprojected_wireframe_2d": [
     [
-      607.0804443359375,
-      854.521728515625
+      659.8045043945312,
+      1006.9443969726562
     ],
     [
-      858.5997314453125,
-      1246.861083984375
+      312.2542419433594,
+      1427.1904296875
     ],
     [
-      471.8142395019531,
-      955.1845703125
+      415.677734375,
+      1520.63427734375
     ],
     [
-      1090.0433349609375,
-      542.0545654296875
+      383.6484069824219,
+      579.2406005859375
     ],
     [
-      504.0346374511719,
-      274.4631652832031
+      520.6900634765625,
+      625.6422729492188
     ],
     [
-      703.0387573242188,
-      1394.68359375
+      736.5303344726562,
+      1217.243896484375
     ],
     [
-      302.68597412109375,
-      1051.458740234375
+      833.146728515625,
+      1275.41259765625
     ],
     [
-      885.9266357421875,
-      647.0089721679688
+      859.7089233398438,
+      586.3068237304688
     ],
     [
-      262.9087829589844,
-      317.6558532714844
+      981.0877075195312,
+      618.4595947265625
     ]
   ],
-  "measured_box_3d": "<box_dimensioning.dataset.box_geometry.Box object at 0x0000023819AC1350>",
+  "measured_box_3d": "<box_dimensioning.dataset.box_geometry.Box object at 0x000002401706F5F0>",
   "evaluation": {
+    "measured_valid": true,
     "ground_truth_dimensions_cm": {
       "length": 29.0,
       "width": 25.0,
@@ -70,14 +71,14 @@
     },
     "ground_truth_volumetric_weight_kg": 0.87,
     "dimension_errors_cm": {
-      "error_length": 0.4,
-      "error_width": 3.01,
-      "error_height": 3.18,
-      "mae_cm": 2.2
+      "error_length": 0.32,
+      "error_width": 1.71,
+      "error_height": 0.31,
+      "mae_cm": 0.78
     },
-    "volumetric_weight_error_pct": 36.4,
-    "volumetric_weight_within_15_pct": false,
-    "iou_3d": 0.5588,
+    "volumetric_weight_error_pct": -10.71,
+    "volumetric_weight_within_15_pct": true,
+    "iou_3d": 0.5699,
     "iou_3d_ge_0_50": true
   },
   "reprojection_image_path": "C:\\Users\\Istiak\\OneDrive\\Documents\\content_creation1\\data\\output\\f6_book_batch-11_2_wireframe.jpg"

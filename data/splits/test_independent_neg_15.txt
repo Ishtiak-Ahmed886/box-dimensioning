@@ -1,0 +1,15 @@
+bottle/batch-14/5
+bottle/batch-33/40
+bottle/batch-4/18
+bottle/batch-43/18
+bottle/batch-5/5
+cup/batch-34/25
+cup/batch-38/23
+cup/batch-4/31
+cup/batch-6/6
+cup/batch-8/37
+shoe/batch-21/19
+shoe/batch-32/18
+shoe/batch-41/16
+shoe/batch-41/31
+shoe/batch-9/35

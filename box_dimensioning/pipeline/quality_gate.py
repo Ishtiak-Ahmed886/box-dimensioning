@@ -53,7 +53,7 @@ class QualityReport:
 
 DEFAULT_BLUR_THRESHOLD: float = 8.0  # Lowered: smooth printed covers (e.g. books) have low Laplacian variance even when sharp
 DEFAULT_TRUNCATION_MARGIN_PX: float = 8.0
-DEFAULT_TRUNCATION_MARGIN_FRAC: float = 0.028  # Verified across 400 dev+val frames (boosts TPR cleanly while keeping FPR <= 10%)
+DEFAULT_TRUNCATION_MARGIN_FRAC: float = 0.020  # Calibrated across DEV_40 (halves FPR <= 10% without inflated padded-bbox false alarms)
 DEFAULT_MIN_BASELINE_METERS: float = 0.04
 DEFAULT_MAX_FIT_RESIDUAL: float = 0.05
 
@@ -101,30 +101,93 @@ class QualityGate:
         image_height: int,
         margin: Optional[float] = None,
         roi_bbox: Optional[Tuple[int, int, int, int]] = None,
+        keypoint_confs: Optional[np.ndarray] = None,
+        is_pose_detection: bool = True,
+        det_confidence: float = 1.0,
     ) -> bool:
         """Returns True if corners or learned ROI bbox touch/cross the image boundary margin."""
-        m = self.truncation_margin_px if margin is None else margin
+        min_dim = float(min(image_width, image_height))
+        m = self.truncation_margin_px if margin is None else float(margin)
         if margin is None:
-            m = max(float(m), DEFAULT_TRUNCATION_MARGIN_FRAC * min(image_width, image_height))
+            m = max(m, DEFAULT_TRUNCATION_MARGIN_FRAC * min_dim)
 
         has_corners = corners_2d is not None and len(corners_2d) > 0
         has_roi = roi_bbox is not None and roi_bbox[2] > 0 and roi_bbox[3] > 0
         if not has_corners and not has_roi:
             return True
 
-        if has_corners:
-            pts = np.asarray(corners_2d, dtype=np.float64).reshape(-1, 2)
-            x_min, y_min = np.min(pts, axis=0)
-            x_max, y_max = np.max(pts, axis=0)
-            if x_min <= m or y_min <= m or x_max >= (image_width - m) or y_max >= (image_height - m):
-                return True
-
+        roi_margin: Optional[float] = None
+        rx = ry = rw = rh = 0.0
         if has_roi:
             rx, ry, rw, rh = [float(v) for v in roi_bbox]
-            # Skip full-frame fallback noise boxes (>78% area) when checking boundary truncation
             if (rw * rh) <= 0.78 * float(image_width * image_height):
-                if rx <= m or ry <= m or (rx + rw) >= (image_width - m) or (ry + rh) >= (image_height - m):
-                    return True
+                roi_margin = min(rx, ry, image_width - (rx + rw), image_height - (ry + rh))
+
+        # Suppress unconfirmed non-pose fallback detections unless hard-clipped at >=0.50 confidence
+        if not is_pose_detection and margin is None:
+            strict_m = max(2.0, 0.002 * min_dim)
+            if det_confidence < 0.50:
+                return False
+            if roi_margin is not None:
+                return roi_margin <= strict_m
+            if has_corners:
+                pts_fb = np.asarray(corners_2d, dtype=np.float64).reshape(-1, 2)
+                fb_m = min(
+                    float(np.min(pts_fb[:, 0])),
+                    float(np.min(pts_fb[:, 1])),
+                    float(image_width - np.max(pts_fb[:, 0])),
+                    float(image_height - np.max(pts_fb[:, 1])),
+                )
+                return fb_m <= strict_m
+            return False
+
+        kpt_margin: Optional[float] = None
+        is_multikeypoint = False
+        n_low_conf_kpts = 0
+        if has_corners:
+            pts = np.asarray(corners_2d, dtype=np.float64).reshape(-1, 2)
+            has_kpt_confs = keypoint_confs is not None and len(keypoint_confs) == len(pts)
+            if has_kpt_confs:
+                kc_arr = np.asarray(keypoint_confs, dtype=np.float64)
+                n_low_conf_kpts = int(np.sum(kc_arr < 0.35))
+            pts_eval = pts
+            if has_roi and len(pts) >= 6:
+                is_multikeypoint = True
+                in_box = (
+                    (pts[:, 0] >= rx - 0.03 * rw)
+                    & (pts[:, 0] <= rx + 1.03 * rw)
+                    & (pts[:, 1] >= ry - 0.03 * rh)
+                    & (pts[:, 1] <= ry + 1.03 * rh)
+                )
+                if has_kpt_confs:
+                    in_box = in_box & (kc_arr >= 0.35)
+                if int(np.sum(in_box)) >= 4:
+                    pts_eval = pts[in_box]
+                elif has_kpt_confs and int(np.sum(kc_arr >= 0.35)) >= 1:
+                    # Exclude (0,0) zero-confidence placeholder corners from margin check
+                    pts_eval = pts[kc_arr >= 0.35]
+            x_min, y_min = np.min(pts_eval, axis=0)
+            x_max, y_max = np.max(pts_eval, axis=0)
+            kpt_margin = float(min(x_min, y_min, image_width - x_max, image_height - y_max))
+
+        # Guard against loose/padded YOLO rectangles ONLY when all 8 corners are confident and deeply interior
+        if (
+            margin is None
+            and is_pose_detection
+            and is_multikeypoint
+            and n_low_conf_kpts == 0
+            and kpt_margin is not None
+            and kpt_margin > 0.055 * min_dim
+            and (roi_margin is None or roi_margin > 0.004 * min_dim)
+        ):
+            return False
+
+        # Slightly wider ROI edge tolerance when low-confidence corners signal partial clipping near edge
+        eff_roi_m = max(m, 0.025 * min_dim) if n_low_conf_kpts > 0 else m
+        if kpt_margin is not None and kpt_margin <= m:
+            return True
+        if roi_margin is not None and roi_margin <= eff_roi_m:
+            return True
         return False
 
     def is_gt_truncated(
@@ -156,6 +219,9 @@ class QualityGate:
         image_width: int,
         image_height: int,
         roi_bbox: Optional[Tuple[int, int, int, int]] = None,
+        keypoint_confs: Optional[np.ndarray] = None,
+        is_pose_detection: bool = True,
+        det_confidence: float = 1.0,
     ) -> QualityReport:
         """Validates a single candidate frame for image blur (on object ROI) and parcel truncation."""
         effective_roi = roi_bbox
@@ -174,7 +240,13 @@ class QualityGate:
             roi_bbox is not None and roi_bbox[2] > 0 and roi_bbox[3] > 0
         ):
             is_truncated = self.check_truncation(
-                detected_corners_2d, image_width, image_height, roi_bbox=roi_bbox
+                detected_corners_2d,
+                image_width,
+                image_height,
+                roi_bbox=roi_bbox,
+                keypoint_confs=keypoint_confs,
+                is_pose_detection=is_pose_detection,
+                det_confidence=det_confidence,
             )
 
         if is_truncated:

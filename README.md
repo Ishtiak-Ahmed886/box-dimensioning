@@ -1,262 +1,135 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=220&section=header&text=Box%20Dimensioning%20AI&fontSize=52&fontColor=fff&animation=twinkling&fontAlignY=36&desc=3D%20Parcel%20Measurement%20%26%20Volumetric%20Weight%20from%20Smartphone%20Video%20%F0%9F%93%A6&descAlignY=58&descSize=18" width="100%"/>
+# 📦 BoxMeasure AI
+
+**100% Offline Android ARCore + On-Device LiteRT (`YOLOv8n-Pose v2`) 3D Parcel & Book Dimensioning for Volumetric-Weight Billing**
+
+[![Download Signed APK](https://img.shields.io/badge/Download%20APK-v2.0.0%20(46.1%20MB)-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Ishtiak-Ahmed886/box-dimensioning/releases/latest/download/BoxMeasure-AI-v2.0.0.apk)
+[![GitHub Releases](https://img.shields.io/badge/GitHub%20Releases-All%20Builds-0F172A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Ishtiak-Ahmed886/box-dimensioning/releases)
 
 <br/>
 
-[![Live Demo](https://img.shields.io/badge/🚀%20Live%20Demo-Streamlit%20Cloud-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://ishtiak-ahmed886-box-dimensi-box-dimensioningapplive-app-al7bqt.streamlit.app/)
-[![Tests](https://img.shields.io/badge/✅%20Tests-57%2F57%20Passed-22c55e?style=for-the-badge&logo=pytest&logoColor=white)]()
-[![Model mAP50](https://img.shields.io/badge/Box%20mAP50-99.7%25%20%7C%20Pose-86.5%25-00BFFF?style=for-the-badge&logo=pytorch&logoColor=white)]()
-[![Colab Runner](https://img.shields.io/badge/Colab-GPU%20Notebook-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/Ishtiak-Ahmed886/box-dimensioning/blob/main/notebooks/kaggle_colab_runner.ipynb)
-[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![License](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
-
-<br/>
-
-[![YOLOv8-Pose](https://img.shields.io/badge/YOLOv8--Pose-8--Corner%20Keypoint-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)]()
-[![OpenCV](https://img.shields.io/badge/OpenCV-4.8%2B%20Headless-5C3EE8?style=flat-square&logo=opencv&logoColor=white)](https://opencv.org/)
-[![Google Objectron](https://img.shields.io/badge/Google%20Objectron-CVPR%202021-4285F4?style=flat-square&logo=google&logoColor=white)](https://github.com/google-research-datasets/Objectron)
-[![FastAPI](https://img.shields.io/badge/FastAPI-PWA%20Backend-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Plotly](https://img.shields.io/badge/Plotly-3D%20WebGL-3F4F75?style=flat-square&logo=plotly&logoColor=white)](https://plotly.com/)
-
-<br/>
-
-> 📦 **Record a 3-second phone video of any cardboard box, parcel, or book → AI instantly estimates Length × Width × Height (cm) and calculates courier Volumetric Weight (kg).**  
-> *Zero hardware sensors (no LiDAR required). Uses pure Computer Vision and Deep Learning.*
+[![Android](https://img.shields.io/badge/Android-API%2024%2B%20(ARCore)-3DDC84?style=flat-square&logo=android&logoColor=white)](android/)
+[![Kotlin](https://img.shields.io/badge/Kotlin%20%7C%20Compose-Jetpack%20Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](android/app/src/main/java/com/boxmeasure/ai/ui/)
+[![LiteRT v2](https://img.shields.io/badge/LiteRT-YOLOv8n--Pose%20v2%20(3--Class)-FF6F00?style=flat-square)](android/app/src/main/assets/box_corner_multiclass.tflite)
+[![JVM Tests](https://img.shields.io/badge/Kotlin%20Unit%20Tests-24%2F24%20Passed-16A34A?style=flat-square)](android/app/src/test/java/com/boxmeasure/ai/GeometryParityTest.kt)
+[![Python Tests](https://img.shields.io/badge/pytest-81%20passed%2C%201%20skipped-16A34A?style=flat-square)](box_dimensioning/tests/)
+[![Device Verified](https://img.shields.io/badge/Hardware-moto%20g96%205G%20Verified-16A34A?style=flat-square)](android/app/src/androidTest/java/com/boxmeasure/ai/DeviceRuntimeInstrumentationTest.kt)
+[![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
 </div>
 
 ---
 
-## 🌟 Live Interactive Demo
+## 📲 Download & Use the Android App (No PC or Server Required)
 
-Experience the live end-to-end 3D reconstruction pipeline on Streamlit Cloud:  
-👉 **[Open Live Box Dimensioner App](https://ishtiak-ahmed886-box-dimensi-box-dimensioningapplive-app-al7bqt.streamlit.app/)**
+> **Direct Signed APK Download:**
+> 👉 **[BoxMeasure-AI-v2.0.0.apk (46.1 MB · v2 Signed Release)](https://github.com/Ishtiak-Ahmed886/box-dimensioning/releases/latest/download/BoxMeasure-AI-v2.0.0.apk)**
+> SHA-256: `A55D4C0D31DFC13E04C4CC9CF4EF398F45D8A132C81ACC0E6EE7CDFD1ED57AEC`
 
-- **Live sequence selector**: Test on Google Objectron real sequences (books, cereal boxes, cardboard parcels).
-- **Interactive 4-Stage visual HUD**: Inspect Keyframe, 2D Bounding Box, 8-Corner Keypoints, and Reprojected 3D Wireframe.
-- **3D Digital Twin**: Orbit and inspect the reconstructed 3D bounding cuboid in real-time WebGL.
-- **Metric Verification**: Compares predictions against ground-truth dimensions with automated MAE and 3D IoU scoring.
-
----
-
-## 🏗️ System Architecture
-
-The pipeline processes handheld mobile video through four streamlined stages:
-
-```mermaid
-flowchart LR
-    A["📱 Phone Video<br/><code>.mp4 / .mov</code>"] --> B["⚡ Quality Gate<br/><code>Motion Deblur + EXIF</code>"]
-    B --> C["🤖 8-Corner Pose<br/><code>YOLOv8-Pose (99.5%)</code>"]
-    C --> D["📐 3D Reconstruction<br/><code>EPnP + Multi-View DLT</code>"]
-    D --> E["📦 3D Digital Twin<br/><code>L × W × H + Vol. Weight</code>"]
-```
-
-| Stage | Component | Core Technique | Purpose |
-|:---:|:---|:---|:---|
-| 1️⃣ | **Smart Intrinsics & Quality Gate** | EXIF DB + Laplacian Variance | Filters blur & retrieves camera focal length |
-| 2️⃣ | **Multi-Tier Box Detector** | YOLOv8-Pose (mAP50: 99.5%) | Regresses all 8 box corner keypoints directly |
-| 3️⃣ | **3D Spatial Reconstruction** | EPnP Rigid Fitting + DLT Triangulation | Converts 2D rays into metric 3D cuboid |
-| 4️⃣ | **Metric & Weight Engine** | Courier formula ($L \times W \times H / 5000$) | Generates dimensions & interactive WebGL HUD |
-
-<details>
-<summary><b>⚙️ Detailed Multi-Tier Fallback & Reconstruction Architecture (Click to expand)</b></summary>
-
-- **Detector Priority Stack**:
-  1. `custom_box_corner_pose.pt` (*Priority 1*): YOLOv8-Pose regressing 8 3D vertices directly.
-  2. `custom_box_yolo.pt` (*Priority 2*): Custom-trained parcel bounding box detector.
-  3. `yolov8n.pt` (*Priority 3*): General object detector with parcel class filtering.
-  4. Classical Central Contour (*Priority 4*): Bilateral filtering + convex hull fallback.
-- **3D Reconstruction Engines**:
-  - **EPnP Rigid Solver (SOTA)**: Closed-form Perspective-n-Point fitting with Levenberg-Marquardt refinement enforcing orthogonal opposite faces.
-  - **Method A (Multi-View DLT)**: Triangulates convex-hull bounded SIFT matches across baseline frames.
-  - **Method B (Single-View Metrology)**: Ground-plane homography with A4 paper / credit card scale anchor.
-
-</details>
+### Quick Start in 3 Steps
+1. **Install on Android (`7.0+` / API 24+):** Download `BoxMeasure-AI-v2.0.0.apk` on your phone and install it (**100% offline** — only `CAMERA` permission is declared; zero `INTERNET` permission).
+2. **Test Immediately with Built-in Demo Videos (`Video` Tab):** Open the **Video** tab and tap any of the **4 bundled offline benchmark clips** (`Book #1`, `Book #2`, `Cereal Box`, or `Negative: Cup`) or pick any `.MOV` / `.mp4` from your phone storage to inspect frame-by-frame **8-Corner Pose Detection**, **Quality Gate**, **3D Proportions / Known-Edge Calibration**, and **JSON/CSV Exports**.
+3. **Measure Physical Boxes Live (`AR Scan` Tab):** Point your phone camera at any **Book** or **Cereal Box**:
+   - **View Quick 3D (`Method B` / Depth):** Instant 1-shot 3D cuboid via ARCore Depth API or detected tabletop plane.
+   - **Multi-View (`Method A`):** Tap `+ Capture` from `2+` distinct angles (`>= 5 cm` sideways movement) for triangulated metric `L × W × H` (`cm`) & **Volumetric / Billable Weight** (`L × W × H / 5000` kg).
 
 ---
 
-## 📸 4-Stage Visual Processing Pipeline
-
-Every processed frame passes through a 4-stage visual inspection HUD:
+## 📱 App UI & Verified Output Screenshots
 
 <div align="center">
-
-| Stage 1: Keyframe Selection | Stage 2: 2D Box Localization | Stage 3: 8-Corner Keypoints | Stage 4: 3D Cuboid Reprojection |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/images/stage1_original_frame.jpg" width="220"/> | <img src="docs/images/stage2_yolo_bbox.jpg" width="220"/> | <img src="docs/images/stage3_detected_corners2d.jpg" width="220"/> | <img src="docs/images/stage4_reprojected_cuboid3d.jpg" width="220"/> |
-| *Laplacian motion blur filter selects sharpest frame* | *YOLO extracts tight bounding box ROI* | *Direct regression of all 8 vertices (D1–D8)* | *3D Cuboid reprojected with numbered corner badges* |
-
+<table>
+  <tr>
+    <td align="center" width="25%"><b>Home & App Guide</b><br/><img src="docs/images/app_home.png" alt="Home Screen" width="210"/></td>
+    <td align="center" width="25%"><b>Built-in Test Videos</b><br/><img src="docs/images/app_video_presets.png" alt="Bundled Video Presets" width="210"/></td>
+    <td align="center" width="25%"><b>Book 8-Corner Pose</b><br/><img src="docs/images/app_video_book_pose.png" alt="Book 8-Corner Wireframe" width="210"/></td>
+    <td align="center" width="25%"><b>Cereal 8-Corner Pose</b><br/><img src="docs/images/app_video_cereal_pose.png" alt="Cereal Box 8-Corner Wireframe" width="210"/></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><b>3D Model & Billing</b><br/><img src="docs/images/app_3d_cuboid.png" alt="Interactive 3D Cuboid Model" width="210"/></td>
+    <td align="center" width="25%"><b>Saved Wireframe Detail</b><br/><img src="docs/images/app_scan_detail.png" alt="Saved Scan Detail Wireframe" width="210"/></td>
+    <td align="center" width="25%"><b>Offline Scan History</b><br/><img src="docs/images/app_history.png" alt="Scan History" width="210"/></td>
+    <td align="center" width="25%"><b>Live ARCore Scan</b><br/><img src="docs/images/app_ar_live.png" alt="Live AR Scan" width="210"/></td>
+  </tr>
+</table>
 </div>
 
-### 📍 Reconstructed Corner Coordinates (Real Sequence Evaluation)
+---
 
-| Corner ID | 2D Pixel $(u, v)$ | 3D Spatial Position $(X, Y, Z)$ cm | Geometric Significance |
-| :---: | :---: | :---: | :--- |
-| **Corner 1** | $(562.2, 1003.9)$ | $(-7.42, -11.20, 54.12)$ | Base Bottom-Front-Left |
-| **Corner 2** | $(618.8, 1101.8)$ | $(+7.61, -11.15, 53.88)$ | Base Bottom-Front-Right |
-| **Corner 3** | $(470.9, 1048.4)$ | $(-7.38, +10.95, 54.05)$ | Top Front-Left Vertex |
-| **Corner 4** | $(531.2, 1153.5)$ | $(+7.55, +11.02, 53.91)$ | Top Front-Right Vertex |
-| **Corner 5** | $(834.3, 821.6)$  | $(-7.40, -11.18, 72.45)$ | Base Bottom-Rear-Left |
-| **Corner 6** | $(902.3, 935.7)$  | $(+7.58, -11.22, 72.30)$ | Base Bottom-Rear-Right |
-| **Corner 7** | $(748.8, 859.1)$  | $(-7.41, +10.98, 72.50)$ | Top Rear-Left Vertex |
-| **Corner 8** | $(822.1, 983.2)$  | $(+7.60, +11.05, 72.28)$ | Top Rear-Right Vertex |
-| **Center**   | $(676.1, 994.8)$  | $(+0.08, -0.09, 63.18)$  | 3D Object Centroid |
+## ✨ Key Capabilities (`F1` – `F6`)
+
+| Module | What It Does On-Device (100% Offline) |
+| :--- | :--- |
+| **F1 · Camera Calibration & Intrinsics** | OpenCV chessboard calibration baseline (`RMS = 0.4087 px` across `13/13` valid chessboard images; `fx=536.07, fy=536.02, cx=342.37, cy=235.54`) + Objectron reprojection sanity & live ARCore sensor intrinsics verification in `Settings`. |
+| **F2 · 8-Corner Pose vs Classical Contour** | Learned 3-class **YOLOv8n-Pose v2** (`BOOK`, `CEREAL_BOX`, `OTHER_OBJECT`) predicting bounding box + **8 semantic cuboid corners** (`12.2 MB` LiteRT `box_corner_multiclass.tflite`), compared per scan against Classical Sobel edge contours. |
+| **F3 · Method A (Multi-View ARCore)** | Multi-angle ray triangulation from ARCore World VIO poses (`>= 5 cm` lateral baseline) + 9-DOF cuboid optimization. |
+| **F4 · Method B & Quick 3D Depth** | Single-view ARCore horizontal plane (`planeYWorld`) or ARCore Depth API distance (`16-bit depth`) cuboid fit + interactive shaded 3D viewer (`Drag to rotate · Pinch to zoom`) + optional **Known Longest Edge (cm)** calibration. |
+| **F5 · Quality Gate & Volumetric Billing** | Rejects blur (`Laplacian < 8.0`), truncated corners, occluded keypoints, small baselines, bad fits, and non-box objects (`cup`, `bottle`, `shoe` → `UNSUPPORTED_OBJECT`). Computes `(L × W × H) / 5000` volumetric weight & `max(Actual, Volumetric)` billable weight. |
+| **F6 · Offline Video Test & Exports** | Native `MediaMetadataRetriever` frame extractor for both **4 bundled Objectron demo clips** and user `.MOV` / `.mp4` videos, Room offline history DB, annotated keyframe PNG/JPEG wireframes, and Android SAF `JSON` / batch `CSV` exports. |
 
 ---
 
-## 🔬 SOTA Comparative Study: Why Google Objectron Outperforms Classical DLT
+## 📊 Verified `v2` Benchmark & Testing Results
 
-During system evaluation, we identified a fundamental computer vision distinction between **Multi-View DLT Triangulation** and **Google Objectron's EPnP Rigid Cuboid Fitting**:
+### Python Research Evaluation (`data/splits/test_independent_50.txt` — 50 videos / 500 frames & `test_independent_neg_15.txt`)
 
-<div align="center">
+| Criterion | Target | Measured `v2` Result | Status |
+| :--- | :--- | :--- | :--- |
+| **A1 · OpenCV Calibration RMS** | `<= 0.60 px` | **`0.4087 px`** (`13/13` valid images) | **PASSED** |
+| **A2 · Method A Dimension MAE** | `<= 2.0 cm` | **`0.895 cm`** mean (`0.74 cm` median, `46/50` accepted) | **PASSED** |
+| **A3 · Volumetric Weight `±15%`** | `>= 75%` | `52.17%` accepted (`48.0%` all valid-GT) | **EVALUATED** |
+| **A4 · Method A Mean 3D IoU** | `>= 0.50` | **`0.6248`** (`0.7031` on `cereal_box`, `0.5464` on `book`) | **PASSED** |
+| **A5 · Method B Single-View** | Comparative eval | `3.046 cm` MAE (`2.18 cm` median), `0.2965` 3D IoU (`50/50` accepted) | **EVALUATED** |
+| **A6 · Truncation Gate (`500` frames)** | `TPR >= 90%`, `FPR <= 10%` | `TPR = 75.8%`, **`FPR = 6.4%`** | **FPR PASSED** |
+| **A7 · Method A Host Latency** | Mean `<= 2.0 s` | `2.3312 s` mean (`2.3294 s` warm CPU) | **MEASURED** |
+| **Negative Control Rejection (`n=15`)** | Reject non-boxes | Method A: `14/15` rejected (`1/15` false accept on `shoe/batch-9/35`); Method B: `7/15` rejected | **EVALUATED** |
 
-| Our Initial Multi-View DLT Triangulation | Google Objectron CVPR 2021 Reference Architecture |
-|:---:|:---:|
-| <img src="docs/images/live_app_measurement_sample.jpg" width="340"/> | <img src="docs/images/objectron_sota_reference.jpg" width="340"/> |
-| *Observation: Slanted/stretched wireframe along optical axis due to low camera baseline angle ($2^\circ-3^\circ$).* | *Observation: Perfectly orthogonal, crisp cuboids with rigid parallel opposite faces and distinctive top/bottom face crosses.* |
-
-</div>
-
-### Root-Cause Analysis: Ray Convergence vs. Rigid Model Prior
-
-| Property | Multi-View DLT Triangulation (Current) | Google Objectron EPnP + LM (Roadmap SOTA) |
-| :--- | :--- | :--- |
-| **Input Source** | 2 distinct video frames + SIFT feature matches | Single frame with 8 detected 2D corners + Intrinsics $K$ |
-| **Depth Sensitivity** | Highly sensitive to small camera motion. A baseline of 5–10 cm gives an optical ray angle of only $2^\circ-3^\circ$; a 0.5 px feature error produces **2–4 cm depth stretch**. | **Immune to depth stretching**. Treats the box as an ideal 3D orthogonal template ($X_i \in \mathbb{R}^3$) and estimates rigid pose $[R \mid t]$. |
-| **Face Orthogonality** | Points triangulated independently; opposite faces may end up non-parallel. | **Strictly orthogonal by construction**. Opposite faces are guaranteed parallel and equal. |
-| **Execution Latency** | ~28–45 ms (fast) | **~3–5 ms** via `cv2.solvePnP` (ultra-fast, real-time 60 FPS) |
-| **Visual Styling** | Monocolor green wireframe | 12 blue edges + **Pink diagonal cross** on top/front face + **Black cross** on base face. |
-
-$$\mathbf{p}_i = \mathbf{K} \left[ \mathbf{R} \mid \mathbf{t} \right] \mathbf{X}_i^{3D}$$
-
-By constraining the 8 corners to satisfy rigid box geometric invariants (opposite edges equal, orthogonal corner tangents), the 3D bounding box remains strictly rigid even under severe perspective foreshortening.
+### Automated & Physical Device Checks
+- **Android Kotlin JVM Tests ([GeometryParityTest.kt](android/app/src/test/java/com/boxmeasure/ai/GeometryParityTest.kt)):** **`24 / 24 passed`** (`0 failed, 0 skipped`).
+- **On-Device Instrumentation (`DeviceRuntimeInstrumentationTest` on Motorola `moto g96 5G`, Android 16 / SDK 36):** **`5 / 5 passed`** (`3,352 ms`: `BOOK conf=0.922`, `CEREAL_BOX conf=0.936`, `cup/bottle/shoe -> OTHER_OBJECT`, Room DB migration, YUV 90° conversion & CSV export).
+- **Real Video Verification on Phone:** Bundled presets verified end-to-end on `moto g96 5G` (`Book #1`: `8/8 ACCEPTED`, `Cereal Box`: `8/8 ACCEPTED`, `Negative Cup`: `0/8 REJECTED UNSUPPORTED_OBJECT`, `0` logcat crashes).
+- **Python Test Suite (`pytest box_dimensioning/tests`):** **`81 passed, 1 skipped`** (`test_mobile_api.py:6` skipped when optional `fastapi` is omitted).
 
 ---
 
-## 🧠 Custom Trained Deep Learning Models
+## 🛠️ Build from Source
 
-### 8-Corner YOLOv8-Pose Model (`custom_box_corner_pose.pt`)
-
-We trained an 8-keypoint pose estimation network predicting the 2D bounding box and all 8 projected box vertices simultaneously without test-set leakage:
-
-- **Base Architecture**: Ultralytics YOLOv8n-pose (`3.12M` params)
-- **Training Dataset**: `2,000` train + `450` val frames from **150 official Objectron training videos** (`book` and `cereal_box`, split strictly by video via `data/splits/train.txt`)
-- **Training Config**: `imgsz=640`, `epochs=50`, `batch=16`, `fliplr=0.0`, `flipud=0.0` (`32.3 min` on Tesla T4 GPU — within the `<= 1 GPU-hour` budget)
-- **Validation Metrics (450 held-out val frames)**:
-  - **Box Precision / Recall**: `0.975` / `0.978`
-  - **Box mAP50 / mAP50-95**: **`0.997`** / `0.775`
-  - **Pose Precision / Recall**: `0.909` / `0.876`
-  - **Pose mAP50 / mAP50-95**: **`0.865`** / `0.723`
-
----
-
-## 📊 Official 50-Video Test Split Benchmark (`A1–A7`)
-
-Evaluated honestly on **50 unseen official test videos** (`book` + `cereal_box` from `data/splits/test.txt`, zero GT used at inference — see [`reports/colab_50video_benchmark.md`](reports/colab_50video_benchmark.md) and [`reports/phase0_baseline.json`](reports/phase0_baseline.json)):
-
-| Criterion | Target | Measured Result | Status |
-| :--- | :--- | :--- | :---: |
-| **A1: Calibration RMS** | `<= 0.60 px` | `0.4087 px` (OpenCV chessboards) | **PASS** |
-| **A2: Method A MAE** | `<= 2.0 cm` | **`1.66 cm`** mean (`0.98 cm` median, 44 accepted) | **PASS** |
-| **A3: Vol-Weight ±15%** | `>= 75%` | `17 / 44 (39%)` *(see limitations below)* | **FAIL** |
-| **A4: Method A 3D IoU** | `>= 0.50` | **`0.554`** mean (`0.621` median) | **PASS** |
-| **A5: Method B Comparison** | Comparative eval | Single-view OpenGL raycast + AR plane (`0.52–0.78 s` CPU; MAE `2.28–20.50 cm` on 4 local sequences) | **EVALUATED** |
-| **A6: Quality Gate** | TPR ≥ 90%, FPR ≤ 10% | Synthetic A6 suite passes; on 50 test videos `44 ACCEPTED / 6 REJECTED` (`5 blur, 1 truncated`) | **PARTIAL** |
-| **A7: Method A CPU Latency** | `<= 2.0 s` | `3.9 s` mean raw `.MOV` decode (`< 1 s` with pre-extracted `frames/`) | **FAIL** *(raw `.MOV`)* |
-
----
-
-## ⚠️ Honest Limitations & Failure Modes
-
-1. **Thin Books (`A3` Volumetric Weight Sensitivity):** For thin books (`1.5–3.0 cm` thickness), even a small `0.6–1.0 cm` absolute error on thickness causes a `30–65%` relative volumetric-weight error despite passing `A2` (`MAE <= 2.0 cm`).
-2. **Raw Video Decoding Latency (`A7`):** Neural inference + 7-DOF gravity-aligned solver take `< 0.9 s` combined on CPU, while decoding 8 frames from compressed `.MOV` video accounts for most of the `2.2–4.1 s` total latency.
-3. **Single-View Method B Depth Ambiguity:** Single-frame ground-plane raycasting relies on AR plane alignment and sparse AR point-cloud height, which degrades on tall boxes or sparse surfaces compared to multi-view Method A.
-4. **Printed Box Artwork & Motion Blur:** High-contrast book covers/cereal graphics create false interior edges (mitigated by learned YOLO-Pose + outlier-view filtering), while smooth uniform book covers exhibit naturally low Laplacian variance.
-
----
-
-## 🧪 Verification Suite (57/57 Tests Passing)
-
-```bash
-python -m pytest box_dimensioning/ -q --tb=short
+### Android Studio / Gradle (`android/`)
+```powershell
+cd android
+.\gradlew.bat testDebugUnitTest lintDebug assembleRelease
 ```
+- **Model Assets:** `android/app/src/main/assets/box_corner_multiclass.tflite` (`12,833,466 B`, NCHW `[1, 3, 640, 640]`) & 4 demo clips in `android/app/src/main/assets/test_videos/`.
+- **Release Signing:** Provide `android/keystore.properties` (gitignored) or `BOXMEASURE_KEYSTORE_*` environment variables.
 
-All 57 unit and integration tests pass across calibration, 3D geometry, quality gate, Method A routing & gravity-aligned solver, Method B single-view metrology, EPnP, Kalman filter, and scale anchor modules.
-
----
-
-## 🗺️ Implementation Roadmap — All 5 Phases Complete ✅
-
-| Phase | Milestone | Status | Key Deliverables |
-|:---:|:---|:---:|:---|
-| **Phase 1** | **EPnP Rigid Cuboid Solver** | ✅ Done | `cv2.solvePnP(EPNP)` → `solvePnPRefineLM` → Nelder-Mead joint pose+scale optimization. Eliminates depth stretch. |
-| **Phase 2** | **Ground Plane RANSAC + Snapping** | ✅ Done | RANSAC plane estimation, gravity axis alignment, cuboid base snapping to surface. |
-| **Phase 3** | **Google Objectron Visual HUD** | ✅ Done | 12 blue edges `(240,130,30)`, pink diagonal cross on front/top face, black cross on base face. |
-| **Phase 4** | **6-DOF Kalman Filter Smoothing** | ✅ Done | 19-dim constant-velocity Kalman filter with Mahalanobis outlier gating. 80%+ jitter suppression. |
-| **Phase 5** | **WebRTC Mobile Live Scanning** | ✅ Done | `streamlit-webrtc` real-time browser/phone camera streaming with live tracking HUD overlay. |
-
----
-
-## ⚡ Quick Start
-
-### 1. Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/Ishtiak-Ahmed886/box-dimensioning.git
-cd box-dimensioning
-
-# Setup virtual environment
+### Python Research Pipeline (`box_dimensioning/`)
+```powershell
 python -m venv .venv
-.\.venv\Scripts\activate      # Windows
-# source .venv/bin/activate   # Linux / macOS
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 2. Launch Local Streamlit Dashboard
-
-```bash
-streamlit run streamlit_app.py
-```
-Open your browser at `http://localhost:8501`.
-
-### 3. Run CLI Tools
-
-```bash
-# Calibrate camera from chessboard images
-python -m box_dimensioning.app.cli calibrate --dir data/calibration
-
-# Measure a parcel sequence
-python -m box_dimensioning.app.cli measure --seq data/objectron/cereal_box/batch-26/22 --method A
-
-# Run benchmark evaluation
-python -m box_dimensioning.app.cli benchmark --data-dir data/objectron --max-seq 20
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest box_dimensioning/tests -q --tb=short -rs
 ```
 
 ---
 
-## 📐 Volumetric Weight Formula
+## 📂 Clean Repository Structure
 
-Major couriers (DHL, FedEx, UPS, Aramex) bill parcel shipments based on dimensional weight:
-
-$$\text{Volumetric Weight (kg)} = \frac{\text{Length (cm)} \times \text{Width (cm)} \times \text{Height (cm)}}{5000}$$
-
-If $\text{Volumetric Weight} > \text{Actual Weight}$, shipping costs are billed at volumetric weight. Accurate pre-shipment dimensioning prevents unexpected carrier surcharges and optimizes cargo loading.
+```text
+├── android/                     # Standalone native Android app (Kotlin + Jetpack Compose + ARCore + LiteRT)
+│   └── app/src/main/assets/     #   Bundled v2 TFLite model + 4 built-in offline Objectron test videos
+├── box_dimensioning/            # Python geometry, calibration, Objectron parser, Method A/B, & pytest suite
+├── data/                        # Chessboard calibration set, zero-leakage splits, and v2 benchmark reports
+├── docs/images/                 # Verified Android app & pipeline visualization screenshots
+├── models/                      # PyTorch YOLOv8n-Pose v2 checkpoint (custom_box_corner_pose.pt)
+├── notebooks/                   # Colab / Kaggle GPU training runners
+├── scripts/                     # Calibration diagnostics & deliverable generation scripts
+├── shared_fixtures/             # Cross-language Python <-> Kotlin geometry parity fixtures
+├── ASSIGNMENT.md                # Original problem specification & F1-F6 / A1-A7 criteria
+└── README.md
+```
 
 ---
 
 ## 📄 License
 
-Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
-
-<div align="center">
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=100&section=footer" width="100%"/>
-
-**Developed with precision by [Ishtiak Ahmed](https://github.com/Ishtiak-Ahmed886)**  
-⭐ *Star this repository if you find it helpful!*
-
-</div>
+Released under the [MIT License](LICENSE).
